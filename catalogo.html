@@ -64,6 +64,7 @@ html,body{min-height:100%;background:var(--bg);color:var(--tx);font-family:-appl
 .tabs{position:sticky;top:0;z-index:10;background:var(--sf);border-bottom:1px solid var(--bd);display:flex}
 .tab{flex:1;padding:14px 8px;border:none;background:none;color:var(--tx3);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
 .tab.on{color:var(--teal);border-bottom-color:var(--teal);background:rgba(0,212,180,.05)}
+@media(max-width:420px){.tab{font-size:12.5px;padding:14px 4px}}
 .fbar{padding:.75rem 1rem;border-bottom:1px solid var(--bd);background:var(--bg);display:flex;align-items:center;justify-content:space-between}
 .fbdg{background:rgba(0,200,170,.1);border:1px solid rgba(0,200,170,.3);color:var(--teal);border-radius:20px;padding:4px 12px;font-size:12px;font-weight:700}
 .fgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding:1rem;width:100%;box-sizing:border-box}
@@ -439,7 +440,7 @@ html{scroll-behavior:smooth}
   try{
     var h=(location.hash||'').replace('#','').toLowerCase();
     var q=(new URLSearchParams(location.search).get('sec')||'').toLowerCase();
-    var directo=['accesorios','hygger','seachem','tropical','tienda','a'];
+    var directo=['accesorios','hygger','tienda','a','alimentos','medicamentos','alimento','comida','suplementos','seachem','tropical','m'];
     if(directo.indexOf(h)>=0||directo.indexOf(q)>=0){
       document.documentElement.className+=' landing';
     }
@@ -465,7 +466,7 @@ html{scroll-behavior:smooth}
     <a class="snlink active" id="nav-i" href="#" onclick="setNav('nav-i');window.scrollTo({top:0,behavior:'smooth'});return false">Inicio</a>
     <a class="snlink" id="nav-c" href="#" onclick="switchTab('p');document.querySelector('.tabs').scrollIntoView({behavior:'smooth'});return false">Catálogo</a>
     <a class="snlink" id="nav-a" href="#" onclick="switchTab('a');document.querySelector('.tabs').scrollIntoView({behavior:'smooth'});return false">Accesorios</a>
-    <a class="snlink" id="nav-b" href="#" onclick="switchTab('b');document.querySelector('.tabs').scrollIntoView({behavior:'smooth'});return false">Blog</a>
+    <a class="snlink" id="nav-m" href="#" onclick="switchTab('m');document.querySelector('.tabs').scrollIntoView({behavior:'smooth'});return false">Alimentos</a>
     <a class="snlink" href="#" onclick="var w=HYGDB&&HYGDB.whatsapp?HYGDB.whatsapp:'523310934314';window.open('https://wa.me/'+w+'?text='+encodeURIComponent('Hola Doctor Disco! Me gustaría obtener más información.'),'_blank');return false">Contacto</a>
   </div>
 </nav>
@@ -513,7 +514,7 @@ html{scroll-behavior:smooth}
 <div class="tabs">
   <button class="tab on" id="tab-p" onclick="switchTab('p')">Peces</button>
   <button class="tab" id="tab-a" onclick="switchTab('a')">Accesorios</button>
-  <button class="tab" id="tab-b" onclick="switchTab('b')">Blog</button>
+  <button class="tab" id="tab-m" onclick="switchTab('m')">Alimentos y med.</button>
 </div>
 <div id="sec-p">
   <div class="fbar" style="flex-direction:column;align-items:stretch;gap:8px">
@@ -535,6 +536,19 @@ html{scroll-behavior:smooth}
     <div class="chips" id="acc-cats"></div>
   </div>
   <div class="asec" id="acc-list"></div>
+</div>
+<div id="sec-m" style="display:none">
+  <div class="oferta">
+    <span>🍤 Alimentos y medicamentos</span>
+    <span>🚚 Envío a todo México</span>
+  </div>
+  <div class="fbar" style="flex-direction:column;align-items:stretch;gap:9px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:13px;color:var(--tx2)">Nutrición y salud</span><span class="fbdg" id="cnt-m">...</span></div>
+    <div id="envio-m"></div>
+    <input id="med-search" type="search" placeholder="Buscar alimento o medicamento..." style="font-size:14px;padding:7px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--sf2);color:var(--tx);outline:none;width:100%" oninput="filterMed(this.value)">
+    <div class="chips" id="med-cats"></div>
+  </div>
+  <div class="asec" id="med-list"></div>
 </div>
 <div id="sec-b" style="display:none">
   <div class="fbar">
@@ -567,7 +581,7 @@ html{scroll-behavior:smooth}
       <div class="fcol-t">Explora</div>
       <a class="flink" href="#" onclick="switchTab('p');document.querySelector('.tabs').scrollIntoView({behavior:'smooth'});return false">Peces disco</a>
       <a class="flink" href="#" onclick="switchTab('a');document.querySelector('.tabs').scrollIntoView({behavior:'smooth'});return false">Accesorios Hygger</a>
-      <a class="flink" href="#" onclick="switchTab('b');document.querySelector('.tabs').scrollIntoView({behavior:'smooth'});return false">Blog y guías</a>
+      <a class="flink" href="#" onclick="switchTab('m');document.querySelector('.tabs').scrollIntoView({behavior:'smooth'});return false">Alimentos y medicamentos</a>
     </div>
     <div class="fcol">
       <div class="fcol-t">Contacto</div>
@@ -791,15 +805,17 @@ function setNav(id){
 function switchTab(t){
   document.getElementById('sec-p').style.display=t==='p'?'block':'none';
   document.getElementById('sec-a').style.display=t==='a'?'block':'none';
+  document.getElementById('sec-m').style.display=t==='m'?'block':'none';
   document.getElementById('sec-b').style.display=t==='b'?'block':'none';
   document.getElementById('tab-p').classList.toggle('on',t==='p');
   document.getElementById('tab-a').classList.toggle('on',t==='a');
-  document.getElementById('tab-b').classList.toggle('on',t==='b');
-  setNav(t==='p'?'nav-c':t==='a'?'nav-a':'nav-b');
+  document.getElementById('tab-m').classList.toggle('on',t==='m');
+  setNav(t==='p'?'nav-c':t==='a'?'nav-a':'nav-m');
   if(t==='a')renderAcc();
+  if(t==='m')renderMed();
   if(t==='b')renderBlog();
-  var secNom=t==='p'?'Peces disco':t==='a'?'Accesorios Hygger':'Blog';
-  ga('ver_seccion',{seccion:t==='p'?'peces':t==='a'?'accesorios':'blog'});
+  var secNom=t==='p'?'Peces disco':t==='a'?'Accesorios Hygger':t==='m'?'Alimentos y medicamentos':'Blog';
+  ga('ver_seccion',{seccion:t==='p'?'peces':t==='a'?'accesorios':t==='m'?'alimentos':'blog'});
   fb('ViewContent',{content_name:secNom,content_type:'product_group',currency:'MXN'});
 }
 
@@ -910,47 +926,66 @@ function addHeroBgFish(){
   });
 }
 
-var ACC_ICONS={'Lámparas':'💡','Calentadores':'🌡️','Filtros':'🔄','Bombas':'💨','Alimentos':'🍤','Medicamentos':'💊','Tratamiento de agua':'💧','Limpieza':'🧽','Medición':'🧪','Medios filtrantes':'🪸','Accesorios':'🔧','Sustratos':'🪨','Otros':'📦'};
-var ACC_ORDEN=['Alimentos','Medicamentos','Lámparas','Calentadores','Filtros','Bombas','Tratamiento de agua','Medios filtrantes','Limpieza','Medición','Sustratos','Accesorios','Otros'];
-var accSearch='',accCat='';
+var ACC_ICONS={'Lámparas':'💡','Calentadores':'🌡️','Filtros':'🔄','Bombas':'💨','Medicamentos':'💊','Alimento seco':'🥣','Alimento congelado':'🧊','Alimento liofilizado':'🍤','Suplementos':'🧫','Tratamiento de agua':'💧','Limpieza':'🧽','Medición':'🧪','Medios filtrantes':'🪸','Accesorios':'🔧','Sustratos':'🪨','Otros':'📦'};
+// Categorías que viven en la pestaña de Alimentos y medicamentos
+var CATS_MED=['Medicamentos','Alimento seco','Alimento congelado','Alimento liofilizado','Suplementos'];
+var ACC_ORDEN=['Lámparas','Calentadores','Filtros','Bombas','Tratamiento de agua','Medios filtrantes','Limpieza','Medición','Sustratos','Accesorios','Otros'];
+function esMed(cat){return CATS_MED.indexOf(cat)>=0;}
+var accSearch='',accCat='',medSearch='',medCat='';
 window.filterAcc=function(q){accSearch=(q||'').toLowerCase();renderAcc();};
-window.setAccCat=function(c){accCat=(accCat===c)?'':c;renderAcc();};
+window.setAccCat=function(x){accCat=(accCat===x)?'':x;renderAcc();};
+window.filterMed=function(q){medSearch=(q||'').toLowerCase();renderMed();};
+window.setMedCat=function(x){medCat=(medCat===x)?'':x;renderMed();};
+window.renderAcc=function(){pintarProds('a')};
+window.renderMed=function(){pintarProds('m')};
 
-function renderAcc(){
-  var prods=HYGDB.productos||[];
-  if(!prods.length){
-    document.getElementById('acc-list').innerHTML='<div style="text-align:center;padding:3rem 1rem;color:var(--tx3)"><p>Sin productos aún</p></div>';
+// Pinta Accesorios ('a') o Alimentos y medicamentos ('m'). Comparten el mismo
+// catálogo de productos; la pestaña se decide por la categoría de cada uno.
+function pintarProds(sec){
+  var med=sec==='m';
+  var ids=med
+    ? {lista:'med-list',cnt:'cnt-m',chips:'med-cats',envio:'envio-m',setCat:'setMedCat'}
+    : {lista:'acc-list',cnt:'cnt-a',chips:'acc-cats',envio:'envio-a',setCat:'setAccCat'};
+  var busca=med?medSearch:accSearch, catSel=med?medCat:accCat;
+  var el=document.getElementById(ids.lista);
+  if(!el)return;
+  var todos=(HYGDB.productos||[]).filter(function(p){return esMed(p.categoria)===med;});
+  if(!todos.length){
+    el.innerHTML='<div style="text-align:center;padding:3rem 1rem;color:var(--tx3)"><p>Sin productos aún</p></div>';
+    var ce=document.getElementById(ids.cnt); if(ce)ce.textContent='0 productos';
     return;
   }
-  // Aviso de envío gratis
-  var eh=document.getElementById('envio-a');
+  // Aviso de envío
+  var eh=document.getElementById(ids.envio);
   if(eh){
     var gratis=Number(HYGDB.envioGratisDesde)||0, costo=Number(HYGDB.envioCosto)||0;
-    eh.innerHTML=gratis>0?'<div class="envio-hint">🚚 Envío GRATIS en compras desde '+fmt(gratis)+'</div>'
-      :(costo>0?'<div class="envio-hint">🚚 Envío a todo México · '+fmt(costo)+'</div>':'');
+    var terrestreOn=HYGDB.envioTerrestreActivo!==false&&costo>0;
+    eh.innerHTML=(terrestreOn&&gratis>0)?'<div class="envio-hint">🚚 Envío GRATIS en compras desde '+fmt(gratis)+'</div>'
+      :'<div class="envio-hint">✈️ Envío a todo México</div>';
   }
   // Chips de categoría
+  var orden=med?CATS_MED:ACC_ORDEN;
   var todasCats=[];
-  ACC_ORDEN.forEach(function(x){if(prods.some(function(p){return p.categoria===x;}))todasCats.push(x);});
-  prods.forEach(function(p){if(todasCats.indexOf(p.categoria)<0)todasCats.push(p.categoria);});
-  var chipsEl=document.getElementById('acc-cats');
+  orden.forEach(function(x){if(todos.some(function(p){return p.categoria===x;}))todasCats.push(x);});
+  todos.forEach(function(p){if(todasCats.indexOf(p.categoria)<0)todasCats.push(p.categoria);});
+  var chipsEl=document.getElementById(ids.chips);
   if(chipsEl){
-    chipsEl.innerHTML='<button class="chip'+(accCat===''?' on':'')+'" onclick="setAccCat(\'\')">Todo</button>'+
+    chipsEl.innerHTML=(todasCats.length>1?'<button class="chip'+(catSel===''?' on':'')+'" onclick="'+ids.setCat+'(\'\')">Todo</button>':'')+
       todasCats.map(function(x){
-        var n=prods.filter(function(p){return p.categoria===x;}).length;
-        return '<button class="chip'+(accCat===x?' on':'')+'" onclick="setAccCat(\''+x.replace(/'/g,"\\'")+'\')">'+(ACC_ICONS[x]||'📦')+' '+x+' ('+n+')</button>';
+        var n=todos.filter(function(p){return p.categoria===x;}).length;
+        return '<button class="chip'+(catSel===x?' on':'')+'" onclick="'+ids.setCat+'(\''+x.replace(/'/g,"\\'")+'\')">'+(ACC_ICONS[x]||'📦')+' '+x+' ('+n+')</button>';
       }).join('');
   }
   // Filtrar
-  var vis=prods.filter(function(p){
-    if(accCat&&p.categoria!==accCat)return false;
-    if(!accSearch)return true;
-    return (p.nombre+' '+(p.modelo||'')+' '+(p.descripcion||'')+' '+(p.categoria||'')).toLowerCase().indexOf(accSearch)>=0;
+  var vis=todos.filter(function(p){
+    if(catSel&&p.categoria!==catSel)return false;
+    if(!busca)return true;
+    return (p.nombre+' '+(p.modelo||'')+' '+(p.descripcion||'')+' '+(p.categoria||'')).toLowerCase().indexOf(busca)>=0;
   });
-  var cntEl=document.getElementById('cnt-a');
+  var cntEl=document.getElementById(ids.cnt);
   if(cntEl)cntEl.textContent=vis.length+' producto'+(vis.length!==1?'s':'');
   if(!vis.length){
-    document.getElementById('acc-list').innerHTML='<div style="text-align:center;padding:3rem 1rem;color:var(--tx3)"><p>No hay productos que coincidan</p></div>';
+    el.innerHTML='<div style="text-align:center;padding:3rem 1rem;color:var(--tx3)"><p>No hay productos que coincidan</p></div>';
     return;
   }
   var cats=[];
@@ -977,28 +1012,28 @@ function renderAcc(){
       h+='<div class="fc rv acard" data-id="'+p.id+'">';
       h+='<div class="fiw">';
       if(img)h+='<img class="fimg" src="'+img+'" alt="'+p.nombre+'" loading="lazy" decoding="async" style="cursor:pointer">';
-      else h+='<div class="fph"><div style="font-size:40px;opacity:.25">📦</div></div>';
+      else h+='<div class="fph"><div style="font-size:40px;opacity:.25">'+(ACC_ICONS[cat]||'📦')+'</div></div>';
       h+=stk+'</div>';
       h+='<div class="fbody" style="padding:.8rem .9rem .95rem">';
       if(p.modelo)h+='<span class="acmod">'+p.modelo+'</span>';
       h+='<div class="fname" style="font-size:14px;margin-top:3px">'+p.nombre+'</div>';
       h+='<div class="adesc">'+(p.descripcion||'')+'</div>';
       h+=precioHtml;
-      // Un solo precio: se agrega directo desde la tarjeta
       if(conPrecio.length===1){
         var u=conPrecio[0];
         if((u.v.stock||0)>0)h+='<button class="addcard" onclick="event.stopPropagation();addToCart(\''+p.id+'\','+u.i+',true)">+ Agregar</button>';
         else h+='<button class="addcard" disabled onclick="event.stopPropagation()">Agotado</button>';
       }else if(conPrecio.length>1){
-        h+='<div style="font-size:11px;color:var(--tx3);font-weight:600;margin-top:8px;text-align:center">'+conPrecio.length+' medidas disponibles →</div>';
+        h+='<div style="font-size:11px;color:var(--tx3);font-weight:600;margin-top:8px;text-align:center">'+conPrecio.length+' presentaciones →</div>';
       }
       h+='</div></div>';
     });
     h+='</div>';
   });
-  document.getElementById('acc-list').innerHTML=h;
+  el.innerHTML=h;
   revealAll();
 }
+
 var BLOG_MAP={};
 function renderBlog(){
   var posts=(BLOGDB.posts||[]).slice().sort(function(a,b){return(b.fecha||'').localeCompare(a.fecha||'');});
@@ -1292,7 +1327,8 @@ function loadAll(){
 (function(){
   var h=(location.hash||'').replace('#','').toLowerCase();
   var q=(new URLSearchParams(location.search).get('sec')||'').toLowerCase();
-  var map={'accesorios':'a','hygger':'a','seachem':'a','tropical':'a','tienda':'a','blog':'b','peces':'p','a':'a','b':'b','p':'p'};
+  var map={'accesorios':'a','hygger':'a','tienda':'a','peces':'p','a':'a','p':'p','m':'m',
+    'alimentos':'m','medicamentos':'m','alimento':'m','comida':'m','suplementos':'m','seachem':'m','tropical':'m','blog':'b','b':'b'};
   var t=map[h]||map[q];
   if(t&&t!=='p'){
     switchTab(t);

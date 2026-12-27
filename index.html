@@ -317,12 +317,18 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
       <div class="fld"><label class="lbl">Modelo</label><input id="hp-mod" placeholder="Ej: HG058"></div>
       <div class="fld"><label class="lbl">Categoría</label>
         <select id="hp-cat">
+          <optgroup label="Accesorios Hygger">
           <option value="Lámparas">💡 Lámparas</option>
           <option value="Calentadores">🌡️ Calentadores</option>
           <option value="Filtros">🔄 Filtros</option>
           <option value="Bombas">💨 Bombas</option>
-          <option value="Alimentos">🍤 Alimentos</option>
-          <option value="Medicamentos">💊 Medicamentos</option>
+          <optgroup label="Alimentos y medicamentos">
+            <option value="Medicamentos">💊 Medicamentos</option>
+            <option value="Alimento seco">🥣 Alimento seco</option>
+            <option value="Alimento congelado">🧊 Alimento congelado</option>
+            <option value="Alimento liofilizado">🍤 Alimento liofilizado</option>
+            <option value="Suplementos">🧫 Suplementos</option>
+          </optgroup>
           <option value="Tratamiento de agua">💧 Tratamiento de agua</option>
           <option value="Medios filtrantes">🪸 Medios filtrantes</option>
           <option value="Limpieza">🧽 Limpieza</option>
@@ -330,6 +336,7 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
           <option value="Sustratos">🪨 Sustratos</option>
           <option value="Accesorios">🔧 Accesorios</option>
           <option value="Otros">📦 Otros</option>
+          </optgroup>
         </select>
       </div>
       <div class="g2">
@@ -1813,7 +1820,7 @@ function renderHyg(){
   const el=document.getElementById('acc-list');
   const prods=HYGDB.productos||[];
   if(!prods.length){el.innerHTML='<div class="empty"><div style="font-size:36px;opacity:.5;margin-bottom:10px">📦</div><p>Sin productos. Agrega el primero.</p></div>';return;}
-  const icons={'Lámparas':'💡','Calentadores':'🌡️','Filtros':'🔄','Bombas':'💨','Alimentos':'🍤','Medicamentos':'💊','Tratamiento de agua':'💧','Medios filtrantes':'🪸','Limpieza':'🧽','Medición':'🧪','Sustratos':'🪨','Accesorios':'🔧','Otros':'📦'};
+  const icons={'Lámparas':'💡','Calentadores':'🌡️','Filtros':'🔄','Bombas':'💨','Medicamentos':'💊','Alimento seco':'🥣','Alimento congelado':'🧊','Alimento liofilizado':'🍤','Suplementos':'🧫','Tratamiento de agua':'💧','Medios filtrantes':'🪸','Limpieza':'🧽','Medición':'🧪','Sustratos':'🪨','Accesorios':'🔧','Otros':'📦'};
   const cats=[...new Set(prods.map(p=>p.categoria))];
   el.innerHTML=cats.map(cat=>{
     const items=prods.filter(p=>p.categoria===cat);
