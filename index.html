@@ -269,6 +269,8 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
       <button class="btn df" onclick="go('pg-himp')">📋 Mis importaciones</button>
       <button class="btn da" onclick="go('pg-bajas')">💀 Registrar bajas</button>
     </div>
+    <button class="btn df w" id="btn-limpiar" onclick="limpiarAgotadas()" style="display:none"></button>
+    <div class="toast" id="toast-limpio">✓ Variedades agotadas eliminadas</div>
     <div id="inv-list"></div>
   </div>
   <div id="inv-acc" class="p" style="padding-top:1rem;display:none">
@@ -1067,11 +1069,52 @@ function renderDash(){
   } else tp.style.display='none';
 }
 
+// ── LIMPIAR VARIEDADES AGOTADAS ──
+// Las que ya se vendieron o están apartadas en este periodo NO se tocan:
+// si se borraran, su costo desaparecería y la ganancia saldría inflada.
+function variedadesBorrables(){
+  const usadas=new Set();
+  DB.ventas.forEach(v=>v.items.forEach(it=>usadas.add(it.catId)));
+  DB.apartados.forEach(a=>a.items.forEach(it=>usadas.add(it.catId)));
+  (DB.bajas||[]).forEach(b=>usadas.add(b.catId));
+  const sinStock=DB.catalogo.filter(c=>getStock(c.id)===0);
+  return {
+    borrables:sinStock.filter(c=>!usadas.has(c.id)),
+    protegidas:sinStock.filter(c=>usadas.has(c.id))
+  };
+}
+window.limpiarAgotadas=async function(){
+  const {borrables,protegidas}=variedadesBorrables();
+  if(!borrables.length){alert('No hay variedades agotadas que se puedan quitar.');return;}
+  const lista=borrables.slice(0,12).map(c=>'• '+c.nombre+' '+(c.talla||'')).join('\n');
+  const mas=borrables.length>12?'\n…y '+(borrables.length-12)+' más':'';
+  let msg='Se quitarán '+borrables.length+' variedades sin stock:\n\n'+lista+mas;
+  if(protegidas.length)msg+='\n\nSe conservan '+protegidas.length+' porque tienen ventas o apartados en este periodo.';
+  msg+='\n\nTambién se borran sus fotos. ¿Continuar?';
+  if(!confirm(msg))return;
+  if(!await askPassword('Escribe tu contraseña para quitar '+borrables.length+' variedades.'))return;
+  const ids=new Set(borrables.map(c=>c.id));
+  DB.catalogo=DB.catalogo.filter(c=>!ids.has(c.id));
+  let imgCh=false;
+  ids.forEach(id=>{if(IMGS[id]){delete IMGS[id];imgCh=true;}});
+  await save();
+  if(imgCh)await saveImgs();
+  toast('toast-limpio');
+  renderInv();
+};
+
 // ── INVENTARIO PECES ───────────────────────────────────────
 function renderInv(){
   const tot=DB.catalogo.reduce((s,c)=>s+getStock(c.id),0);
   document.getElementById('inv-sub').textContent=tot+' peces disponibles';
   document.getElementById('btn-imp').disabled=!DB.catalogo.length;
+  // Botón de limpieza, solo si hay variedades agotadas que se puedan quitar
+  const bl=document.getElementById('btn-limpiar');
+  if(bl){
+    const n=variedadesBorrables().borrables.length;
+    bl.style.display=n?'inline-flex':'none';
+    bl.textContent='🧹 Quitar '+n+' variedad'+(n!==1?'es':'')+' agotada'+(n!==1?'s':'');
+  }
   const el=document.getElementById('inv-list');
   if(!DB.catalogo.length){el.innerHTML='<div class="empty"><div style="font-size:36px;opacity:.5;margin-bottom:10px">🐟</div><p>Agrega tu primer tipo de pez</p></div>';return}
   el.innerHTML=DB.catalogo.map(cat=>{
