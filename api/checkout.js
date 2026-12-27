@@ -8,9 +8,9 @@ import { createHash, randomBytes } from 'node:crypto';
 // código, aquí se valida y se recalcula el precio real que cobra Mercado Pago.
 // (Hay una copia para la vista previa en catalogo.html — actualiza ambas.)
 // unaVezPorPersona: el mismo correo no puede volver a usarlo.
-const CUPONES = {
-  BIENVENIDO10: { pct: 10, unaVezPorPersona: true },
-};
+// Sin códigos activos. Para reactivar uno, agrégalo aquí Y en catalogo.html.
+// Ejemplo: BIENVENIDO10: { pct: 10, unaVezPorPersona: true }
+const CUPONES = {};
 
 // Identificador anónimo de "este correo ya usó este código".
 // Es un hash: no guardamos el correo en ningún lado.
@@ -19,6 +19,20 @@ function cuponHash(codigo, correo) {
     .update(codigo + '|' + String(correo).trim().toLowerCase())
     .digest('hex')
     .slice(0, 40);
+}
+
+// Días que dura el link de pago (y por lo tanto la ficha de OXXO) antes de vencer.
+const DIAS_PARA_PAGAR = 3;
+
+// Fecha en el formato que pide Mercado Pago: ISO 8601 con zona horaria.
+// México ya no usa horario de verano, así que la Ciudad de México es siempre UTC-6.
+function fechaMP(fecha) {
+  const local = new Date(fecha.getTime() - 6 * 60 * 60000);
+  const p = (n) => String(n).padStart(2, '0');
+  return (
+    `${local.getUTCFullYear()}-${p(local.getUTCMonth() + 1)}-${p(local.getUTCDate())}` +
+    `T${p(local.getUTCHours())}:${p(local.getUTCMinutes())}:${p(local.getUTCSeconds())}.000-06:00`
+  );
 }
 
 const PROJECT = 'peces-disco';
@@ -144,10 +158,12 @@ export default async function handler(req, res) {
 
     // Envío: terrestre (puede ser gratis) o aéreo. El costo se calcula aquí, no se confía en el cliente.
     // El envío gratis se mide sobre el subtotal ANTES del descuento.
+    // Si el terrestre está apagado en el admin, todo va por aéreo
+    const terrestreOn = hyg.envioTerrestreActivo !== false && (Number(hyg.envioCosto) || 0) > 0;
     const envioGratisDesde = Number(hyg.envioGratisDesde) || 0;
-    const aplicaGratis = envioGratisDesde > 0 && subtotal >= envioGratisDesde;
+    const aplicaGratis = terrestreOn && envioGratisDesde > 0 && subtotal >= envioGratisDesde;
     const costoAereo = Number(hyg.envioAereo) || 0;
-    const tipo = envioTipo === 'aereo' && costoAereo > 0 ? 'aereo' : 'terrestre';
+    const tipo = !terrestreOn || (envioTipo === 'aereo' && costoAereo > 0) ? 'aereo' : 'terrestre';
     const diasT = String(hyg.envioDiasT || '4 a 7').trim();
     const diasA = String(hyg.envioDiasA || '2 a 3').trim();
     const costoEnvio =
@@ -197,6 +213,7 @@ export default async function handler(req, res) {
 
     // Crear preferencia de Mercado Pago
     const base = `https://${req.headers.host}`;
+    const ahora = new Date();
     const prefRes = await fetch('https://api.mercadopago.com/checkout/preferences', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -212,6 +229,10 @@ export default async function handler(req, res) {
         auto_return: 'approved',
         statement_descriptor: 'DOCTORDISCO',
         notification_url: `${base}/api/webhook-mp`,
+        // La ficha de OXXO (y el link de pago) vence en 3 días
+        expires: true,
+        expiration_date_from: fechaMP(ahora),
+        expiration_date_to: fechaMP(new Date(ahora.getTime() + DIAS_PARA_PAGAR * 24 * 60 * 60 * 1000)),
         metadata: {
           pedido: orderId,
           secreto,
