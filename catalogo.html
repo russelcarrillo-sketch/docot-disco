@@ -525,7 +525,7 @@ html{scroll-behavior:smooth}
 </div>
 <div id="sec-a" style="display:none">
   <div class="oferta">
-    <span>🎟️ <b>10%</b> en tu primera compra con <span class="cod">BIENVENIDO10</span></span>
+    <span>🏅 Distribuidor Oficial Hygger</span>
     <span>🚚 Envío a todo México</span>
   </div>
   <div class="fbar" style="flex-direction:column;align-items:stretch;gap:9px">
@@ -626,8 +626,10 @@ html{scroll-behavior:smooth}
       <div id="cart-envio-hint"></div>
       <div style="font-size:11px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 8px">🚚 Elige tu envío</div>
       <div id="cart-envopts"></div>
-      <div style="font-size:11px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 8px">🎟️ ¿Tienes un código de descuento?</div>
-      <div id="cart-cupon"></div>
+      <div id="cart-cupon-wrap" style="display:none">
+        <div style="font-size:11px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.06em;margin:14px 0 8px">🎟️ ¿Tienes un código de descuento?</div>
+        <div id="cart-cupon"></div>
+      </div>
       <div style="background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:.8rem 1rem;margin:10px 0">
         <div class="crow"><span style="color:var(--tx2)">Subtotal</span><strong id="cart-sub">$0</strong></div>
         <div class="crow" id="cart-row-desc" style="display:none"><span style="color:var(--green)" id="cart-desc-lb">Descuento</span><strong style="color:var(--green)" id="cart-desc">-$0</strong></div>
@@ -908,8 +910,8 @@ function addHeroBgFish(){
   });
 }
 
-var ACC_ICONS={'Lámparas':'💡','Calentadores':'🌡️','Filtros':'🔄','Bombas':'💨','Tratamiento de agua':'💧','Limpieza':'🧽','Medición':'🧪','Medios filtrantes':'🪸','Accesorios':'🔧','Sustratos':'🪨','Otros':'📦'};
-var ACC_ORDEN=['Lámparas','Calentadores','Filtros','Bombas','Tratamiento de agua','Medios filtrantes','Limpieza','Medición','Sustratos','Accesorios','Otros'];
+var ACC_ICONS={'Lámparas':'💡','Calentadores':'🌡️','Filtros':'🔄','Bombas':'💨','Alimentos':'🍤','Medicamentos':'💊','Tratamiento de agua':'💧','Limpieza':'🧽','Medición':'🧪','Medios filtrantes':'🪸','Accesorios':'🔧','Sustratos':'🪨','Otros':'📦'};
+var ACC_ORDEN=['Alimentos','Medicamentos','Lámparas','Calentadores','Filtros','Bombas','Tratamiento de agua','Medios filtrantes','Limpieza','Medición','Sustratos','Accesorios','Otros'];
 var accSearch='',accCat='';
 window.filterAcc=function(q){accSearch=(q||'').toLowerCase();renderAcc();};
 window.setAccCat=function(c){accCat=(accCat===c)?'':c;renderAcc();};
@@ -1312,9 +1314,8 @@ try{cartEnvio=localStorage.getItem('dd-envio')||'terrestre'}catch(e){}
 // ── CÓDIGOS DE DESCUENTO ──
 // El servidor (api/checkout.js) tiene la misma tabla y es quien manda:
 // aquí solo mostramos la vista previa. Para agregar códigos, actualiza AMBOS archivos.
-var CUPONES={
-  'BIENVENIDO10':{pct:10,texto:'10% de descuento'}
-};
+// Sin códigos activos. Para reactivar uno, agrégalo aquí Y en api/checkout.js.
+var CUPONES={};
 var cartCupon='';
 try{cartCupon=(localStorage.getItem('dd-cupon')||'').toUpperCase()}catch(e){}
 if(cartCupon&&!CUPONES[cartCupon])cartCupon='';
@@ -1430,8 +1431,12 @@ function envioOpciones(sub){
   var ca=Number(HYGDB.envioAereo)||0;
   var dt=(HYGDB.envioDiasT||'4 a 7').trim();
   var da=(HYGDB.envioDiasA||'2 a 3').trim();
-  var ops=[{id:'terrestre',ic:'🚚',nom:'Envío terrestre',dias:dt+' días hábiles',costo:aplicaGratis?0:ct,gratis:aplicaGratis}];
+  var ops=[];
+  // El terrestre se puede apagar desde el admin cuando la paquetería va lenta
+  if(HYGDB.envioTerrestreActivo!==false&&ct>0)
+    ops.push({id:'terrestre',ic:'🚚',nom:'Envío terrestre',dias:dt+' días hábiles',costo:aplicaGratis?0:ct,gratis:aplicaGratis});
   if(ca>0)ops.push({id:'aereo',ic:'✈️',nom:'Envío aéreo',dias:da+' días hábiles',costo:ca,gratis:false});
+  if(!ops.length)ops.push({id:'aereo',ic:'✈️',nom:'Envío',dias:da+' días hábiles',costo:ca,gratis:false});
   return ops;
 }
 function envioCalc(sub){
@@ -1441,6 +1446,8 @@ function envioCalc(sub){
   var gratis=Number(HYGDB.envioGratisDesde)||0;
   var hint='';
   var falta=gratis-sub;
+  var terrestreOn=HYGDB.envioTerrestreActivo!==false&&(Number(HYGDB.envioCosto)||0)>0;
+  if(!terrestreOn)gratis=0;
   if(gratis>0&&sub>=gratis)hint='🎉 ¡Tu pedido tiene envío terrestre GRATIS!';
   // Solo lo sugerimos cuando de verdad está cerca; si no, desanima más que motiva
   else if(gratis>0&&sub>0&&falta<=1000)hint='🚚 Agrega '+fmt(falta)+' más y tu envío terrestre es GRATIS';
@@ -1480,14 +1487,16 @@ function renderCart(){
     }).join('');
   }
   // Cupón
+  var cuw=document.getElementById('cart-cupon-wrap');
+  if(cuw)cuw.style.display=Object.keys(CUPONES).length?'block':'none';
   var cu=document.getElementById('cart-cupon');
-  if(cu){
+  if(cu&&Object.keys(CUPONES).length){
     if(cartCupon&&CUPONES[cartCupon]){
       cu.innerHTML='<div class="cup-ok"><span style="font-size:17px">🎟️</span><b>'+cartCupon+
         '<span>'+CUPONES[cartCupon].texto+' aplicado</span></b>'+
         '<button class="cup-x" onclick="quitarCupon()" title="Quitar">×</button></div>';
     }else{
-      cu.innerHTML='<div class="cup-row"><input id="cup-inp" placeholder="Ej: BIENVENIDO10" autocomplete="off" '+
+      cu.innerHTML='<div class="cup-row"><input id="cup-inp" placeholder="Código" autocomplete="off" '+
         'onkeydown="if(event.key===\'Enter\'){event.preventDefault();aplicarCupon()}">'+
         '<button onclick="aplicarCupon()">Aplicar</button></div>'+
         '<div class="cup-err" id="cup-err" style="display:none"></div>';

@@ -119,6 +119,23 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
 .fcard-btns .btn{flex:1;font-size:12px;padding:7px 10px;min-height:36px}
 .fimgs{display:flex;gap:6px;overflow-x:auto;padding:6px 0 4px;scrollbar-width:none;-ms-overflow-style:none}
 .fimgs::-webkit-scrollbar{display:none}
+/* ── CARGA MASIVA ── */
+.crow{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:.7rem .8rem;margin-bottom:7px}
+.crow-top{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.crow-n{font-size:10px;font-weight:800;color:var(--tx3);background:var(--sf2);border-radius:20px;padding:2px 8px;flex-shrink:0}
+.crow-fotos{display:flex;gap:5px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.crow-fotos::-webkit-scrollbar{display:none}
+.cfoto{position:relative;width:38px;height:38px;border-radius:6px;overflow:hidden;border:1px solid var(--bd);flex-shrink:0}
+.cfoto img{width:100%;height:100%;object-fit:cover;display:block}
+.cfoto button{position:absolute;top:0;right:0;width:15px;height:15px;border:none;background:rgba(0,0,0,.8);color:#fff;font-size:10px;line-height:1;cursor:pointer;padding:0;border-radius:0 0 0 5px}
+.cadd{width:38px;height:38px;border-radius:6px;border:1px dashed var(--bd2);background:var(--sf2);color:var(--teal);font-size:16px;cursor:pointer;flex-shrink:0;padding:0}
+.crow-x{border:none;background:none;color:var(--red);font-size:16px;cursor:pointer;padding:3px 5px;flex-shrink:0}
+.cgrid{display:grid;grid-template-columns:2fr 1fr;gap:6px}
+.cgrid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px}
+.cinp2{font-size:14px;padding:8px 9px;border:1px solid var(--bd2);border-radius:var(--rs);background:var(--sf2);color:var(--tx);outline:none;width:100%;font-family:inherit}
+.cinp2:focus{border-color:var(--teal)}
+.cinp2::placeholder{color:var(--tx3);font-size:12px}
+@media(min-width:700px){.cgrid{grid-template-columns:3fr 1fr}.cgrid3{grid-template-columns:1fr 1fr 1fr}}
 .fthumb{position:relative;flex-shrink:0;width:76px;border-radius:6px;overflow:hidden;border:1px solid var(--bd);background:var(--sf2);touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none}
 .fthumb.dragging{cursor:grabbing;opacity:.92;z-index:30;box-shadow:0 10px 26px rgba(0,0,0,.55);border-color:var(--teal)}
 .fthumb.drop{outline:2px dashed var(--teal);outline-offset:-2px}
@@ -266,6 +283,9 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
       <button class="btn pr" id="btn-imp" onclick="newImp()">📦 Importar</button>
     </div>
     <div class="r2">
+      <button class="btn so" onclick="go('pg-carga')">⚡ Carga rápida (varias a la vez)</button>
+    </div>
+    <div class="r2">
       <button class="btn df" onclick="go('pg-himp')">📋 Mis importaciones</button>
       <button class="btn da" onclick="go('pg-bajas')">💀 Registrar bajas</button>
     </div>
@@ -277,6 +297,9 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
     <div class="r2" style="margin-bottom:12px">
       <button class="btn pr" onclick="openHygEdit(null)">+ Nuevo producto</button>
       <button class="btn df" onclick="openHygConfig()">⚙️ WhatsApp</button>
+    </div>
+    <div class="r2" style="margin-bottom:12px">
+      <button class="btn so" onclick="go('pg-hcarga')">📊 Hoja de precios y stock</button>
     </div>
     <div id="acc-list"></div>
   </div>
@@ -298,6 +321,8 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
           <option value="Calentadores">🌡️ Calentadores</option>
           <option value="Filtros">🔄 Filtros</option>
           <option value="Bombas">💨 Bombas</option>
+          <option value="Alimentos">🍤 Alimentos</option>
+          <option value="Medicamentos">💊 Medicamentos</option>
           <option value="Tratamiento de agua">💧 Tratamiento de agua</option>
           <option value="Medios filtrantes">🪸 Medios filtrantes</option>
           <option value="Limpieza">🧽 Limpieza</option>
@@ -368,8 +393,15 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
         <div class="fld"><label class="lbl">Días terrestre</label><input id="hcfg-dias-t" placeholder="Ej: 4 a 7"></div>
         <div class="fld"><label class="lbl">Días aéreo</label><input id="hcfg-dias-a" placeholder="Ej: 2 a 3"></div>
       </div>
+      <div class="fld" style="background:var(--sf2);border-radius:var(--rs);padding:10px 12px;margin-bottom:12px">
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0">
+          <input type="checkbox" id="hcfg-terrestre-on" style="width:20px;height:20px;flex-shrink:0;accent-color:var(--teal)">
+          <span style="font-size:13.5px;font-weight:600;color:var(--tx)">Ofrecer envío terrestre</span>
+        </label>
+        <div style="font-size:11px;color:var(--tx3);margin-top:6px;line-height:1.5">Si lo apagas, el cliente solo podrá elegir envío aéreo. Úsalo cuando la paquetería terrestre esté tardando mucho.</div>
+      </div>
       <div class="fld"><label class="lbl">Envío terrestre GRATIS en compras desde ($) — deja vacío para no ofrecerlo</label><input id="hcfg-gratis" type="number" placeholder="Ej: 3500"></div>
-      <div style="font-size:11px;color:var(--tx3);line-height:1.5">El envío gratis aplica al terrestre. Si el cliente elige aéreo, paga su costo normal.</div>
+      <div style="font-size:11px;color:var(--tx3);line-height:1.5">El envío gratis solo aplica al terrestre. Si el cliente elige aéreo, paga su costo normal.</div>
     </div>
     <button class="btn so w" onclick="saveHygConfig()">Guardar</button>
     <div class="toast" id="toast-hcfg">✓ Guardado</div>
@@ -453,6 +485,82 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
 </div>
 
 <!-- IMPORTAR -->
+<!-- HOJA DE ACCESORIOS -->
+<div class="page" id="pg-hcarga">
+  <div class="ph">
+    <button class="back" onclick="go('pg-inv');iTab('a')">←</button>
+    <div style="flex:1"><h1>Hoja de accesorios</h1><small id="hc-sub">—</small></div>
+  </div>
+  <div class="p">
+    <div class="toast" id="toast-hcarga">✓ Cambios guardados</div>
+    <div class="r2">
+      <button class="btn df" onclick="copiarHoja()">📋 Copiar para Excel</button>
+      <button class="btn df" onclick="pegarHoja()">📥 Pegar cambios</button>
+    </div>
+    <input id="hc-buscar" placeholder="Buscar modelo o producto..." oninput="renderHoja()" style="margin-bottom:10px">
+    <div class="card" id="hc-resumen" style="font-size:13px"></div>
+    <div id="hc-rows"></div>
+    <div style="height:70px"></div>
+  </div>
+  <div id="hc-guardar-bar" style="display:none;position:fixed;bottom:76px;left:50%;transform:translateX(-50%);width:100%;max-width:430px;padding:0 1rem;z-index:99">
+    <button class="btn so w" style="margin:0;box-shadow:0 6px 24px rgba(0,0,0,.5)" onclick="guardarHoja()" id="hc-guardar-btn"></button>
+  </div>
+</div>
+
+<!-- PEGAR ACTUALIZACIONES DE ACCESORIOS -->
+<div id="hoja-modal" style="display:none;position:fixed;inset:0;background:rgba(2,10,22,.9);z-index:9996;align-items:center;justify-content:center;padding:1.2rem">
+  <div class="card" style="width:100%;max-width:520px;margin:0">
+    <div style="font-weight:700;margin-bottom:6px">📥 Pegar cambios desde Excel</div>
+    <p style="font-size:12px;color:var(--tx3);line-height:1.6;margin-bottom:10px">Pega las columnas en este orden. Se actualizan los productos que coincidan por modelo y variante:<br><strong style="color:var(--teal)">Modelo · Variante · Costo · Precio · Stock</strong><br>También acepta el formato completo que exporta "Copiar para Excel".</p>
+    <textarea id="hoja-txt" rows="8" placeholder="HG033	14W para tanques de 40-53cm	480	5" style="width:100%;resize:vertical;font-family:ui-monospace,monospace;font-size:13px;padding:10px;border:1px solid var(--bd2);border-radius:var(--rs);background:var(--sf2);color:var(--tx);outline:none"></textarea>
+    <div id="hoja-err" style="display:none;font-size:12px;text-align:center;margin-top:8px"></div>
+    <div class="r2" style="margin:12px 0 0">
+      <button class="btn df" onclick="document.getElementById('hoja-modal').style.display='none'">Cancelar</button>
+      <button class="btn so" onclick="procesarHoja()">Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<!-- CARGA MASIVA -->
+<div class="page" id="pg-carga">
+  <div class="ph">
+    <button class="back" onclick="go('pg-inv')">←</button>
+    <div style="flex:1"><h1>Carga rápida</h1><small id="carga-sub">—</small></div>
+  </div>
+  <div class="p">
+    <div class="toast" id="toast-carga">✓ Importación cargada</div>
+    <div class="card" style="background:var(--tbg);border-color:var(--tbd);font-size:12px;color:var(--tx2);line-height:1.6;margin-bottom:10px">
+      Agrega todas las variedades de la importación aquí y guarda una sola vez. Si una variedad ya existe con la misma talla, se reutiliza en vez de duplicarse.
+    </div>
+    <div class="r2">
+      <button class="btn df" onclick="pegarExcel()">📋 Pegar desde Excel</button>
+      <button class="btn df" onclick="addCargaRow(10)">+ 10 filas</button>
+    </div>
+    <div id="carga-rows"></div>
+    <button class="btn df w" onclick="addCargaRow(1)">+ Agregar fila</button>
+    <div class="card" id="carga-resumen" style="display:none"></div>
+    <div id="carga-prog" style="display:none;margin-bottom:10px">
+      <div class="prog"><div class="pf" id="carga-pf" style="width:0%;background:var(--teal)"></div></div>
+      <div style="font-size:12px;color:var(--tx2);text-align:center;margin-top:5px" id="carga-prog-t"></div>
+    </div>
+    <button class="btn so w" id="carga-btn" onclick="guardarCarga()">Guardar importación completa</button>
+  </div>
+</div>
+
+<!-- PEGAR DESDE EXCEL -->
+<div id="excel-modal" style="display:none;position:fixed;inset:0;background:rgba(2,10,22,.9);z-index:9996;align-items:center;justify-content:center;padding:1.2rem">
+  <div class="card" style="width:100%;max-width:520px;margin:0">
+    <div style="font-weight:700;margin-bottom:6px">📋 Pegar desde Excel</div>
+    <p style="font-size:12px;color:var(--tx3);line-height:1.6;margin-bottom:10px">Copia las columnas de tu hoja y pégalas aquí. Una variedad por renglón, en este orden:<br><strong style="color:var(--teal)">Variedad · Talla · Cantidad · Costo · Precio</strong></p>
+    <textarea id="excel-txt" rows="8" placeholder="Blue Diamond	4&quot;	30	850	1800&#10;Turquesa	5&quot;	12	1200	2500" style="width:100%;resize:vertical;font-family:ui-monospace,monospace;font-size:13px;padding:10px;border:1px solid var(--bd2);border-radius:var(--rs);background:var(--sf2);color:var(--tx);outline:none"></textarea>
+    <div id="excel-err" style="display:none;color:var(--red);font-size:12px;text-align:center;margin-top:8px"></div>
+    <div class="r2" style="margin:12px 0 0">
+      <button class="btn df" onclick="document.getElementById('excel-modal').style.display='none'">Cancelar</button>
+      <button class="btn so" onclick="procesarExcel()">Agregar filas</button>
+    </div>
+  </div>
+</div>
+
 <!-- HISTORIAL DE IMPORTACIONES -->
 <div class="page" id="pg-himp">
   <div class="ph"><button class="back" onclick="go('pg-inv')">←</button><div><h1>Mis importaciones</h1><small>Corrige cantidades o costos</small></div></div>
@@ -512,7 +620,10 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
         <div class="fld"><label class="lbl">Cliente</label><input id="v-cl" placeholder="Nombre"></div>
       </div></div>
       <div id="v-items"></div>
-      <button class="btn df w" onclick="addVI()">+ Otro pez</button>
+      <div class="r2">
+        <button class="btn df" onclick="addVI()">🐟 + Pez</button>
+        <button class="btn df" onclick="addVA()">🔧 + Accesorio</button>
+      </div>
       <div class="tbox"><span>Total</span><strong id="v-tot" style="font-size:22px;color:var(--green)">$0</strong></div>
       <button class="btn su w" onclick="saveVenta()">✓ Registrar venta</button>
       <div class="div"></div>
@@ -658,6 +769,7 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
 
 <input type="file" id="img-input" accept="image/*" multiple style="display:none" onchange="handleImg(event)">
 <input type="file" id="blog-cover-input" accept="image/*" style="display:none" onchange="handleBlogCover(event)">
+<input type="file" id="carga-img-input" accept="image/*" multiple style="display:none" onchange="handleCargaImg(event)">
 <input type="file" id="blog-pdf-input" accept="application/pdf" style="display:none" onchange="handleBlogPdf(event)">
 
 <script type="module">
@@ -934,7 +1046,7 @@ function renderBlogAdmin(){
 // PAGE NAV
 const NAV_MAP={
   'pg-dash':'nb-dash','pg-inv':'nb-inv','pg-nvar':'nb-inv','pg-evar':'nb-inv',
-  'pg-imp':'nb-inv','pg-bajas':'nb-inv','pg-acc':'nb-inv','pg-hadd':'nb-inv','pg-hvars':'nb-inv','pg-himp':'nb-inv',
+  'pg-imp':'nb-inv','pg-bajas':'nb-inv','pg-acc':'nb-inv','pg-hadd':'nb-inv','pg-hvars':'nb-inv','pg-himp':'nb-inv','pg-carga':'nb-inv','pg-hcarga':'nb-inv',
   'pg-ventas':'nb-v','pg-hv':'nb-v',
   'pg-ap':'nb-ap','pg-nap':'nb-ap','pg-apd':'nb-ap','pg-ape':'nb-ap',
   'pg-gastos':'nb-g',
@@ -952,6 +1064,8 @@ window.go=function(id){
   if(id==='pg-inv')renderInv();
   if(id==='pg-imp')initImp();
   if(id==='pg-himp')renderHistImp();
+  if(id==='pg-carga')renderCarga();
+  if(id==='pg-hcarga'){HOJA=[];renderHoja();}
   if(id==='pg-ventas')initVenta();
   if(id==='pg-ap')renderAp();
   if(id==='pg-gastos')renderGastos();
@@ -974,6 +1088,13 @@ window.iTab=function(t){
 };
 
 // ── DASHBOARD ──────────────────────────────────────────────
+// Costo real de una línea de venta: el guardado al momento (peces y accesorios),
+// o el del catálogo para ventas viejas que no lo traen.
+function costoItem(it){
+  if(it.costoUnitario!==undefined&&it.costoUnitario!==null)return Number(it.costoUnitario)||0;
+  const c=DB.catalogo.find(x=>x.id===it.catId);
+  return c?(c.costo||0):0;
+}
 function renderDash(){
   document.getElementById('d-fecha').textContent=new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const dp=document.getElementById('d-periodo');
@@ -984,7 +1105,7 @@ function renderDash(){
   }
   const gastado=DB.importaciones.reduce((s,i)=>s+i.items.reduce((ss,it)=>ss+it.cantidad*it.costo,0),0);
   const vendido=DB.ventas.reduce((s,v)=>s+v.total,0);
-  const cVend=DB.ventas.reduce((s,v)=>s+v.items.reduce((ss,it)=>{const c=DB.catalogo.find(x=>x.id===it.catId);return ss+(c?c.costo:0)*it.cantidad},0),0);
+  const cVend=DB.ventas.reduce((s,v)=>s+v.items.reduce((ss,it)=>{return ss+costoItem(it)*it.cantidad},0),0);
   const gOp=DB.gastos.reduce((s,g)=>s+g.monto,0);
   const gan=vendido-cVend-gOp;
   const mes=new Date().toISOString().slice(0,7);
@@ -1033,7 +1154,7 @@ function renderDash(){
     ab.style.display='none';
   }
   // Ganancia del mes
-  const cVendMes=DB.ventas.filter(v=>v.fecha.startsWith(mes)).reduce((s,v)=>s+v.items.reduce((ss,it)=>{const c=DB.catalogo.find(x=>x.id===it.catId);return ss+(c?c.costo:0)*it.cantidad},0),0);
+  const cVendMes=DB.ventas.filter(v=>v.fecha.startsWith(mes)).reduce((s,v)=>s+v.items.reduce((ss,it)=>{return ss+costoItem(it)*it.cantidad},0),0);
   const gOpMes=DB.gastos.filter(g=>g.fecha.startsWith(mes)).reduce((s,g)=>s+g.monto,0);
   const ganMes=vMes-cVendMes-gOpMes;
   const gm=document.getElementById('d-ganmes');
@@ -1068,6 +1189,326 @@ function renderDash(){
     document.getElementById('d-top-list').innerHTML=top.map((t,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:5px 0"><span style="font-size:12px;width:16px;color:var(--tx3)">${i+1}.</span><span style="flex:1;font-size:13px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.n}</span><div style="width:80px;height:6px;background:var(--sf2);border-radius:99px;overflow:hidden;flex-shrink:0"><div style="height:100%;width:${Math.round(t.q/mq*100)}%;background:var(--teal);border-radius:99px"></div></div><span style="font-size:12px;color:var(--teal);font-weight:700;width:56px;text-align:right;flex-shrink:0">${t.q} ${t.q>1?'peces':'pez'}</span></div>`).join('');
   } else tp.style.display='none';
 }
+
+// ── HOJA DE ACCESORIOS (editar precios y stock en bloque) ──
+let HOJA=[];
+function cargarHoja(){
+  HOJA=[];
+  (HYGDB.productos||[]).forEach(p=>{
+    (p.variantes||[]).forEach((v,vi)=>{
+      HOJA.push({
+        pid:p.id,vi,modelo:p.modelo||'',nombre:p.nombre||'',cat:p.categoria||'',
+        desc:v.desc||'',costo:v.costo||0,precio:v.precio||0,stock:v.stock||0,
+        oCosto:v.costo||0,oPrecio:v.precio||0,oStock:v.stock||0
+      });
+    });
+  });
+}
+function hojaCambios(){return HOJA.filter(r=>r.precio!==r.oPrecio||r.stock!==r.oStock||r.costo!==r.oCosto);}
+window.hojaSet=function(i,campo,val){
+  const r=HOJA[i];if(!r)return;
+  r[campo]=campo==='stock'?(parseInt(val,10)||0):(parseFloat(val)||0);
+  const fila=document.getElementById('hr'+i);
+  if(fila)fila.style.borderColor=(r.precio!==r.oPrecio||r.stock!==r.oStock||r.costo!==r.oCosto)?'var(--teal)':'var(--bd)';
+  barraHoja();
+};
+function barraHoja(){
+  const n=hojaCambios().length;
+  const bar=document.getElementById('hc-guardar-bar');
+  const btn=document.getElementById('hc-guardar-btn');
+  if(!bar)return;
+  bar.style.display=n?'block':'none';
+  if(btn)btn.textContent='💾 Guardar '+n+' cambio'+(n!==1?'s':'');
+}
+window.renderHoja=function(){
+  if(!HOJA.length)cargarHoja();
+  const q=(document.getElementById('hc-buscar').value||'').toLowerCase();
+  const vis=HOJA.map((r,i)=>({r,i})).filter(({r})=>!q||(r.modelo+' '+r.nombre+' '+r.desc+' '+r.cat).toLowerCase().includes(q));
+  const pz=HOJA.reduce((s,r)=>s+r.stock,0);
+  const val=HOJA.reduce((s,r)=>s+r.stock*r.precio,0);
+  const prods=new Set(HOJA.map(r=>r.pid)).size;
+  document.getElementById('hc-sub').textContent=prods+' productos · '+HOJA.length+' variantes';
+  document.getElementById('hc-resumen').innerHTML=
+    `<div class="irow"><span>Piezas en stock</span><strong>${pz}</strong></div>
+     <div class="irow"><span>Valor a precio de venta</span><strong style="color:var(--green)">${fmt(val)}</strong></div>
+     <div class="irow"><span>Sin stock</span><strong style="color:var(--amber)">${HOJA.filter(r=>r.stock===0).length} variantes</strong></div>`;
+  const el=document.getElementById('hc-rows');
+  if(!vis.length){el.innerHTML='<div class="empty"><p>Nada coincide con la búsqueda</p></div>';barraHoja();return;}
+  el.innerHTML=vis.map(({r,i})=>{
+    const ch=r.precio!==r.oPrecio||r.stock!==r.oStock||r.costo!==r.oCosto;
+    return `<div class="crow" id="hr${i}" style="border-color:${ch?'var(--teal)':'var(--bd)'}">
+      <div class="crow-top" style="margin-bottom:6px">
+        ${r.modelo?`<span class="acc-mod" style="margin:0">${r.modelo}</span>`:''}
+        <span style="flex:1;min-width:0;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.nombre}</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--tx3);margin-bottom:6px">${r.desc||'Estándar'}</div>
+      <div class="cgrid3">
+        <div><label class="lbl" style="margin-bottom:2px">Costo $</label><input class="cinp2" type="number" inputmode="decimal" value="${r.costo}" oninput="hojaSet(${i},'costo',this.value)"></div>
+        <div><label class="lbl" style="margin-bottom:2px">Precio $</label><input class="cinp2" type="number" inputmode="decimal" value="${r.precio}" oninput="hojaSet(${i},'precio',this.value)"></div>
+        <div><label class="lbl" style="margin-bottom:2px">Stock</label><input class="cinp2" type="number" inputmode="numeric" value="${r.stock}" oninput="hojaSet(${i},'stock',this.value)"></div>
+      </div>
+    </div>`;
+  }).join('');
+  barraHoja();
+};
+window.guardarHoja=async function(){
+  const ch=hojaCambios();
+  if(!ch.length)return;
+  if(!confirm('Se guardarán '+ch.length+' cambios de precio o stock. ¿Continuar?'))return;
+  ch.forEach(r=>{
+    const p=(HYGDB.productos||[]).find(x=>x.id===r.pid);
+    if(!p||!p.variantes||!p.variantes[r.vi])return;
+    p.variantes[r.vi].precio=r.precio;
+    p.variantes[r.vi].stock=r.stock;
+    p.variantes[r.vi].costo=r.costo;
+  });
+  await saveHyg();
+  HOJA.forEach(r=>{r.oPrecio=r.precio;r.oStock=r.stock;r.oCosto=r.costo;});
+  toast('toast-hcarga');
+  renderHoja();
+};
+window.copiarHoja=function(){
+  if(!HOJA.length)cargarHoja();
+  const tsv=['Modelo\tProducto\tVariante\tCosto\tPrecio\tStock']
+    .concat(HOJA.map(r=>[r.modelo,r.nombre,r.desc,r.costo,r.precio,r.stock].join('\t'))).join('\n');
+  const ok=()=>alert('✓ Copiado. Pégalo en Excel o Google Sheets.\n\n'+HOJA.length+' variantes.');
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(tsv).then(ok).catch(()=>fallbackCopia(tsv));
+  }else fallbackCopia(tsv);
+};
+function fallbackCopia(txt){
+  const ta=document.createElement('textarea');
+  ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');alert('✓ Copiado al portapapeles.')}
+  catch(e){alert('No se pudo copiar automáticamente.')}
+  document.body.removeChild(ta);
+}
+window.pegarHoja=function(){
+  document.getElementById('hoja-txt').value='';
+  document.getElementById('hoja-err').style.display='none';
+  document.getElementById('hoja-modal').style.display='flex';
+};
+window.procesarHoja=function(){
+  const txt=document.getElementById('hoja-txt').value.trim();
+  const err=document.getElementById('hoja-err');
+  if(!txt){err.style.color='var(--red)';err.textContent='Pega algo primero';err.style.display='block';return;}
+  if(!HOJA.length)cargarHoja();
+  const norm=s=>String(s||'').trim().toLowerCase().replace(/\s+/g,' ');
+  let aplicados=0;const sinMatch=[];
+  txt.split(/\r?\n/).filter(l=>l.trim()).forEach(l=>{
+    let col=partirLinea(l).map(x=>x.trim());
+    const modelo=col[0]||'';
+    if(!modelo||/^modelo/i.test(modelo))return;
+    // Acepta el formato de 5 columnas que exporta "Copiar para Excel"
+    // (Modelo·Producto·Variante·Precio·Stock) y el corto de 4 (sin Producto)
+    // 6 columnas = el formato que exporta "Copiar para Excel" (con Producto y Costo)
+    if(col.length>=6)col=[col[0],col[2],col[3],col[4],col[5]];
+    else if(col.length===5)col=[col[0],col[2],col[3],col[4]];
+    const desc=col[1]||'';
+    const num=x=>String(x||'').replace(/[^0-9.]/g,'');
+    // Busca por modelo + variante; si solo hay una variante de ese modelo, basta el modelo
+    let cands=HOJA.filter(r=>norm(r.modelo)===norm(modelo));
+    if(cands.length>1&&desc)cands=cands.filter(r=>norm(r.desc)===norm(desc));
+    if(cands.length!==1){sinMatch.push(modelo+(desc?' · '+desc:''));return;}
+    const r=cands[0];
+    if(col.length>=5){
+      if(num(col[2])!=='')r.costo=parseFloat(num(col[2]))||0;
+      if(num(col[3])!=='')r.precio=parseFloat(num(col[3]))||0;
+      if(num(col[4])!=='')r.stock=parseInt(num(col[4]),10)||0;
+    }else{
+      if(col[2]!==undefined&&num(col[2])!=='')r.precio=parseFloat(num(col[2]))||0;
+      if(col[3]!==undefined&&num(col[3])!=='')r.stock=parseInt(num(col[3]),10)||0;
+    }
+    aplicados++;
+  });
+  if(!aplicados){
+    err.style.color='var(--red)';
+    err.textContent='Ningún renglón coincidió. Revisa que el modelo esté igual que en tu catálogo.';
+    err.style.display='block';return;
+  }
+  document.getElementById('hoja-modal').style.display='none';
+  renderHoja();
+  let msg='✓ '+aplicados+' variantes actualizadas.';
+  if(sinMatch.length)msg+='\n\nNo se encontraron ('+sinMatch.length+'):\n'+sinMatch.slice(0,8).join('\n');
+  msg+='\n\nRevisa los cambios y dale "Guardar".';
+  alert(msg);
+};
+
+// ── CARGA MASIVA DE IMPORTACIÓN ────────────────────────────
+let CARGA=[],cargaRowId=null;
+function tallaIgual(a,b){
+  const n=t=>String(t||'').replace(/["'“”″\s]/g,'').toLowerCase();
+  return n(a)===n(b);
+}
+window.addCargaRow=function(n){
+  for(let i=0;i<(n||1);i++)CARGA.push({uid:uid(),nombre:'',talla:'',cantidad:'',costo:'',precio:'',files:[]});
+  renderCarga();
+};
+window.delCargaRow=function(id){
+  CARGA=CARGA.filter(r=>r.uid!==id);
+  if(!CARGA.length)addCargaRow(1);else renderCarga();
+};
+window.cargaSet=function(id,campo,val){
+  const r=CARGA.find(x=>x.uid===id);
+  if(!r)return;
+  r[campo]=val;
+  resumenCarga();
+};
+window.trigCargaImg=function(id){
+  cargaRowId=id;
+  document.getElementById('carga-img-input').click();
+};
+window.handleCargaImg=function(ev){
+  const r=CARGA.find(x=>x.uid===cargaRowId);
+  const files=Array.from(ev.target.files||[]);
+  ev.target.value='';
+  if(!r||!files.length)return;
+  files.forEach(f=>{if(r.files.length<4)r.files.push(f)});
+  renderCarga();
+};
+window.delCargaImg=function(id,i){
+  const r=CARGA.find(x=>x.uid===id);
+  if(!r)return;
+  r.files.splice(i,1);
+  renderCarga();
+};
+function renderCarga(){
+  const el=document.getElementById('carga-rows');
+  if(!el)return;
+  if(!CARGA.length)CARGA.push({uid:uid(),nombre:'',talla:'',cantidad:'',costo:'',precio:'',files:[]});
+  el.innerHTML=CARGA.map((r,i)=>{
+    const fotos=r.files.map((f,j)=>`<div class="cfoto"><img src="${URL.createObjectURL(f)}"><button onclick="delCargaImg('${r.uid}',${j})">×</button></div>`).join('');
+    const add=r.files.length<4?`<button class="cadd" onclick="trigCargaImg('${r.uid}')" title="Agregar foto">+</button>`:'';
+    return `<div class="crow">
+      <div class="crow-top">
+        <span class="crow-n">${i+1}</span>
+        <div class="crow-fotos">${fotos}${add}</div>
+        <button class="crow-x" onclick="delCargaRow('${r.uid}')">✕</button>
+      </div>
+      <div class="cgrid">
+        <input class="cinp2" placeholder="Variedad (ej. Blue Diamond)" value="${(r.nombre||'').replace(/"/g,'&quot;')}" oninput="cargaSet('${r.uid}','nombre',this.value)">
+        <input class="cinp2" placeholder='Talla (ej. 4")' value="${(r.talla||'').replace(/"/g,'&quot;')}" oninput="cargaSet('${r.uid}','talla',this.value)">
+      </div>
+      <div class="cgrid3">
+        <input class="cinp2" type="number" inputmode="numeric" placeholder="Cantidad" value="${r.cantidad}" oninput="cargaSet('${r.uid}','cantidad',this.value)">
+        <input class="cinp2" type="number" inputmode="decimal" placeholder="Costo $" value="${r.costo}" oninput="cargaSet('${r.uid}','costo',this.value)">
+        <input class="cinp2" type="number" inputmode="decimal" placeholder="Precio $" value="${r.precio}" oninput="cargaSet('${r.uid}','precio',this.value)">
+      </div>
+    </div>`;
+  }).join('');
+  resumenCarga();
+}
+function filasValidas(){
+  return CARGA.filter(r=>String(r.nombre).trim()&&(parseInt(r.cantidad,10)||0)>0);
+}
+function resumenCarga(){
+  const v=filasValidas();
+  const pz=v.reduce((s,r)=>s+(parseInt(r.cantidad,10)||0),0);
+  const inv=v.reduce((s,r)=>s+(parseInt(r.cantidad,10)||0)*(parseFloat(r.costo)||0),0);
+  const fotos=v.reduce((s,r)=>s+r.files.length,0);
+  const sub=document.getElementById('carga-sub');
+  if(sub)sub.textContent=v.length?v.length+' variedades · '+pz+' peces':'Agrega las variedades';
+  const el=document.getElementById('carga-resumen');
+  if(!el)return;
+  if(!v.length){el.style.display='none';return;}
+  el.style.display='block';
+  el.innerHTML=`<div class="irow"><span>Variedades</span><strong>${v.length}</strong></div>
+    <div class="irow"><span>Peces en total</span><strong>${pz}</strong></div>
+    <div class="irow"><span>Fotos por subir</span><strong>${fotos}</strong></div>
+    <div class="irow"><span>Inversión</span><strong style="color:var(--red)">${fmt(inv)}</strong></div>`;
+}
+// Elige el separador según lo que traiga el renglón. Excel copia con tabuladores;
+// la coma se deja al final y sin partir las comas de miles ($3,500.00).
+function partirLinea(l){
+  if(l.indexOf('\t')>=0)return l.split('\t');
+  if(l.indexOf(';')>=0)return l.split(';');
+  if(l.indexOf('|')>=0)return l.split('|');
+  return l.split(/,(?!\d{3}(?:\D|$))/);
+}
+window.pegarExcel=function(){
+  document.getElementById('excel-txt').value='';
+  document.getElementById('excel-err').style.display='none';
+  document.getElementById('excel-modal').style.display='flex';
+};
+window.procesarExcel=function(){
+  const txt=document.getElementById('excel-txt').value.trim();
+  const err=document.getElementById('excel-err');
+  if(!txt){err.textContent='Pega algo primero';err.style.display='block';return;}
+  const lineas=txt.split(/\r?\n/).filter(l=>l.trim());
+  let n=0;
+  lineas.forEach(l=>{
+    const col=partirLinea(l).map(x=>x.trim());
+    const nombre=col[0]||'';
+    if(!nombre||/^variedad|^nombre/i.test(nombre))return; // salta encabezados
+    const num=x=>String(x||'').replace(/[^0-9.]/g,'');
+    CARGA.push({uid:uid(),nombre:nombre,talla:col[1]||'',cantidad:num(col[2]),costo:num(col[3]),precio:num(col[4]),files:[]});
+    n++;
+  });
+  if(!n){err.textContent='No se reconoció ninguna variedad. Revisa el orden de las columnas.';err.style.display='block';return;}
+  // Quita las filas vacías que hubiera antes
+  CARGA=CARGA.filter(r=>String(r.nombre).trim()||r.files.length);
+  document.getElementById('excel-modal').style.display='none';
+  renderCarga();
+};
+window.guardarCarga=async function(){
+  const v=filasValidas();
+  if(!v.length){alert('Agrega al menos una variedad con nombre y cantidad.');return;}
+  const pz=v.reduce((s,r)=>s+(parseInt(r.cantidad,10)||0),0);
+  const inv=v.reduce((s,r)=>s+(parseInt(r.cantidad,10)||0)*(parseFloat(r.costo)||0),0);
+  const fotos=v.reduce((s,r)=>s+r.files.length,0);
+  if(!confirm('Se cargarán '+v.length+' variedades ('+pz+' peces) por '+fmt(inv)+'.\n'+(fotos?fotos+' fotos se subirán, puede tardar.':'Sin fotos.')+'\n\n¿Continuar?'))return;
+  const btn=document.getElementById('carga-btn');
+  const prog=document.getElementById('carga-prog');
+  const pf=document.getElementById('carga-pf');
+  const pt=document.getElementById('carga-prog-t');
+  btn.disabled=true;btn.textContent='Cargando...';
+  prog.style.display='block';
+  let hechos=0;const total=v.length+fotos;
+  const avance=t=>{hechos++;pf.style.width=Math.round(hechos/total*100)+'%';pt.textContent=t;};
+  try{
+    const items=[];
+    for(const r of v){
+      const nombre=String(r.nombre).trim();
+      const talla=String(r.talla).trim();
+      const cant=parseInt(r.cantidad,10)||0;
+      const costo=parseFloat(r.costo)||0;
+      const precio=parseFloat(r.precio)||0;
+      // Reutiliza la variedad si ya existe con la misma talla
+      let cat=DB.catalogo.find(c=>c.nombre.trim().toLowerCase()===nombre.toLowerCase()&&tallaIgual(c.talla,talla));
+      if(cat){cat.costo=costo||cat.costo;cat.precio=precio||cat.precio;}
+      else{cat={id:uid(),nombre,talla,costo,precio};DB.catalogo.push(cat);}
+      items.push({catId:cat.id,nombre,cantidad:cant,costo});
+      avance('Variedad: '+nombre);
+      // Fotos de esta variedad
+      for(const f of r.files){
+        try{
+          const blob=await compressImg(f,1200,.92);
+          const path='fish/'+cat.id+'/'+Date.now()+'_'+Math.random().toString(36).slice(2)+'.jpg';
+          const sref=ref(storage,path);
+          await uploadBytes(sref,blob);
+          const url=await getDownloadURL(sref);
+          if(!Array.isArray(IMGS[cat.id]))IMGS[cat.id]=[];
+          IMGS[cat.id].push(url);
+        }catch(e){console.error('Foto:',e);}
+        avance('Foto de '+nombre);
+      }
+    }
+    DB.importaciones.push({id:uid(),fecha:hoy(),notas:'Carga rápida · '+v.length+' variedades',items});
+    pt.textContent='Guardando...';
+    await save();
+    await saveImgs();
+    CARGA=[];
+    prog.style.display='none';
+    toast('toast-carga');
+    setTimeout(()=>{go('pg-inv');},1400);
+  }catch(e){
+    console.error(e);
+    alert('Error al cargar: '+e.message+'\nRevisa el inventario: puede que parte sí se haya guardado.');
+    prog.style.display='none';
+  }
+  btn.disabled=false;btn.textContent='Guardar importación completa';
+};
 
 // ── LIMPIAR VARIEDADES AGOTADAS ──
 // Las que ya se vendieron o están apartadas en este periodo NO se tocan:
@@ -1372,7 +1813,7 @@ function renderHyg(){
   const el=document.getElementById('acc-list');
   const prods=HYGDB.productos||[];
   if(!prods.length){el.innerHTML='<div class="empty"><div style="font-size:36px;opacity:.5;margin-bottom:10px">📦</div><p>Sin productos. Agrega el primero.</p></div>';return;}
-  const icons={'Lámparas':'💡','Calentadores':'🌡️','Filtros':'🔄','Bombas':'💨','Tratamiento de agua':'💧','Medios filtrantes':'🪸','Limpieza':'🧽','Medición':'🧪','Sustratos':'🪨','Accesorios':'🔧','Otros':'📦'};
+  const icons={'Lámparas':'💡','Calentadores':'🌡️','Filtros':'🔄','Bombas':'💨','Alimentos':'🍤','Medicamentos':'💊','Tratamiento de agua':'💧','Medios filtrantes':'🪸','Limpieza':'🧽','Medición':'🧪','Sustratos':'🪨','Accesorios':'🔧','Otros':'📦'};
   const cats=[...new Set(prods.map(p=>p.categoria))];
   el.innerHTML=cats.map(cat=>{
     const items=prods.filter(p=>p.categoria===cat);
@@ -1507,6 +1948,7 @@ window.openHygConfig=function(){
   document.getElementById('hcfg-aereo').value=HYGDB.envioAereo||'';
   document.getElementById('hcfg-dias-t').value=HYGDB.envioDiasT||'';
   document.getElementById('hcfg-dias-a').value=HYGDB.envioDiasA||'';
+  document.getElementById('hcfg-terrestre-on').checked=HYGDB.envioTerrestreActivo!==false;
   document.getElementById('hcfg-gratis').value=HYGDB.envioGratisDesde||'';
   go('pg-hconfig');
 };
@@ -1517,6 +1959,7 @@ window.saveHygConfig=async function(){
   HYGDB.envioAereo=parseFloat(document.getElementById('hcfg-aereo').value)||0;
   HYGDB.envioDiasT=document.getElementById('hcfg-dias-t').value.trim();
   HYGDB.envioDiasA=document.getElementById('hcfg-dias-a').value.trim();
+  HYGDB.envioTerrestreActivo=document.getElementById('hcfg-terrestre-on').checked;
   HYGDB.envioGratisDesde=parseFloat(document.getElementById('hcfg-gratis').value)||0;
   await saveHyg();toast('toast-hcfg');setTimeout(()=>{go('pg-inv');iTab('a')},1200);
 };
@@ -1610,9 +2053,11 @@ window.handleHygImg=async function(ev){
 function initVenta(){
   document.getElementById('v-f').value=hoy();document.getElementById('v-cl').value='';document.getElementById('v-items').innerHTML='';
   const disp=DB.catalogo.filter(c=>getStock(c.id)>0).length;
-  document.getElementById('v-form').style.display=disp>0?'block':'none';
-  document.getElementById('v-empty').style.display=disp===0?'block':'none';
-  if(disp>0)addVI();updVTot();
+  const accs=accDisponibles().length;
+  document.getElementById('v-form').style.display=(disp||accs)?'block':'none';
+  document.getElementById('v-empty').style.display=(disp||accs)?'none':'block';
+  if(disp>0)addVI();else if(accs>0)addVA();
+  updVTot();
 }
 window.addVI=function(){
   const disp=DB.catalogo.filter(c=>getStock(c.id)>0);if(!disp.length)return;
@@ -1627,14 +2072,102 @@ window.addVI=function(){
   d.querySelectorAll('.vi-q,.vi-p').forEach(i=>i.addEventListener('input',()=>{viSub(d);updVTot()}));
 };
 window.rnVI=function(){document.querySelectorAll('.vi-b').forEach((b,i)=>b.querySelector('span').textContent=`PEZ ${i+1}`)};
+
+// ── LÍNEAS DE ACCESORIO EN LA VENTA ──
+function accDisponibles(){
+  const out=[];
+  (HYGDB.productos||[]).forEach(p=>{
+    (p.variantes||[]).forEach((v,vi)=>{
+      if((v.stock||0)>0)out.push({pid:p.id,vi,
+        etiqueta:(p.modelo?p.modelo+' · ':'')+p.nombre+(v.desc?' – '+v.desc:'')+' ('+v.stock+' disp.)',
+        nombre:p.nombre+(v.desc?' – '+v.desc:''),precio:v.precio||0,costo:v.costo||0,stock:v.stock||0});
+    });
+  });
+  return out;
+}
+window.addVA=function(){
+  const disp=accDisponibles();
+  if(!disp.length){alert('No hay accesorios con stock.');return;}
+  const idx=document.querySelectorAll('.va-b').length;
+  const opts=disp.map(a=>`<option value="${a.pid}|${a.vi}">${a.etiqueta}</option>`).join('');
+  const d=document.createElement('div');d.className='card va-b';
+  d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:12px;font-weight:600;color:var(--amber)">ACCESORIO ${idx+1}</span><button onclick="this.closest('.va-b').remove();rnVA();updVTot()" style="border:none;background:none;color:var(--red);cursor:pointer;font-size:13px;min-height:36px;padding:4px">Quitar</button></div>
+  <div class="fld"><label class="lbl">Producto</label><select class="va-c" onchange="vaAuto(this)"><option value="">Seleccionar...</option>${opts}</select></div>
+  <div class="g2"><div class="fld"><label class="lbl">Cantidad</label><input class="va-q" type="number" min="1" value="1"></div><div class="fld"><label class="lbl">Precio ($)</label><input class="va-p" type="number" placeholder="0"></div></div>
+  <div class="va-sb" style="display:none;background:var(--sf2);border-radius:var(--rs);padding:7px 10px;font-size:12px"></div>`;
+  document.getElementById('v-items').appendChild(d);
+  d.querySelectorAll('.va-q,.va-p').forEach(i=>i.addEventListener('input',()=>{vaSub(d);updVTot()}));
+};
+window.rnVA=function(){document.querySelectorAll('.va-b').forEach((b,i)=>b.querySelector('span').textContent=`ACCESORIO ${i+1}`)};
+function accDe(val){
+  if(!val)return null;
+  const [pid,vi]=val.split('|');
+  return accDisponibles().find(a=>a.pid===pid&&String(a.vi)===vi)||null;
+}
+window.vaAuto=function(s){
+  const a=accDe(s.value);
+  if(a)s.closest('.va-b').querySelector('.va-p').value=a.precio;
+  vaSub(s.closest('.va-b'));updVTot();
+};
+function vaSub(d){
+  const a=accDe(d.querySelector('.va-c').value);
+  const q=parseInt(d.querySelector('.va-q').value)||0,p=parseFloat(d.querySelector('.va-p').value)||0;
+  const sb=d.querySelector('.va-sb');
+  if(a&&q>0&&p>0){
+    sb.style.display='block';
+    const aviso=q>a.stock?`<div style="color:var(--red);margin-top:3px">⚠ Solo hay ${a.stock} en stock</div>`:'';
+    sb.innerHTML=`<span style="color:var(--tx2)">Subtotal: <strong style="color:var(--tx)">${fmt(p*q)}</strong></span><span style="color:var(--green);margin-left:8px">Ganancia: ${fmt((p-a.costo)*q)}</span>${aviso}`;
+  }else sb.style.display='none';
+}
 window.viAuto=function(s){const cat=DB.catalogo.find(c=>c.id===s.value);if(cat)s.closest('.vi-b').querySelector('.vi-p').value=cat.precio;viSub(s.closest('.vi-b'));updVTot()};
 function viSub(d){const cid=d.querySelector('.vi-c').value,cat=DB.catalogo.find(c=>c.id===cid),q=parseInt(d.querySelector('.vi-q').value)||0,p=parseFloat(d.querySelector('.vi-p').value)||0,sg=d.querySelector('.vi-sg');if(cat&&p>0&&p!==cat.precio){sg.style.display='block';sg.textContent='Sugerido: '+fmt(cat.precio)}else sg.style.display='none';const sb=d.querySelector('.vi-sb');if(cid&&q>0&&p>0){sb.style.display='block';sb.innerHTML=`<span style="color:var(--tx2)">Subtotal: <strong style="color:var(--tx)">${fmt(p*q)}</strong></span><span style="color:var(--green);margin-left:8px">Ganancia: ${fmt((p-(cat?cat.costo:0))*q)}</span>`}else sb.style.display='none'}
-window.updVTot=function(){const t=Array.from(document.querySelectorAll('.vi-b')).reduce((s,d)=>s+(parseFloat(d.querySelector('.vi-p').value)||0)*(parseInt(d.querySelector('.vi-q').value)||0),0);document.getElementById('v-tot').textContent=fmt(t)};
+window.updVTot=function(){
+  let t=0;
+  document.querySelectorAll('.vi-b').forEach(d=>{t+=(parseFloat(d.querySelector('.vi-p').value)||0)*(parseInt(d.querySelector('.vi-q').value)||0)});
+  document.querySelectorAll('.va-b').forEach(d=>{t+=(parseFloat(d.querySelector('.va-p').value)||0)*(parseInt(d.querySelector('.va-q').value)||0)});
+  document.getElementById('v-tot').textContent=fmt(t);
+};
 window.saveVenta=async function(){
-  const items=[];document.querySelectorAll('.vi-b').forEach(d=>{const cid=d.querySelector('.vi-c').value,q=parseInt(d.querySelector('.vi-q').value)||0,p=parseFloat(d.querySelector('.vi-p').value)||0;if(cid&&q>0&&p>0){const cat=DB.catalogo.find(c=>c.id===cid);items.push({catId:cid,nombre:cat?cat.nombre:'',cantidad:q,precioUnitario:p})}});
-  if(!items.length)return;
-  DB.ventas.push({id:uid(),fecha:document.getElementById('v-f').value,clienteNombre:document.getElementById('v-cl').value,items,total:items.reduce((s,i)=>s+i.cantidad*i.precioUnitario,0)});
-  await save();toast('toast-v');setTimeout(()=>initVenta(),1500);
+  const items=[];
+  // Peces: el costo se toma del catálogo y se guarda en la venta
+  document.querySelectorAll('.vi-b').forEach(d=>{
+    const cid=d.querySelector('.vi-c').value,q=parseInt(d.querySelector('.vi-q').value)||0,p=parseFloat(d.querySelector('.vi-p').value)||0;
+    if(cid&&q>0&&p>0){
+      const cat=DB.catalogo.find(c=>c.id===cid);
+      items.push({tipo:'pez',catId:cid,nombre:cat?cat.nombre:'',cantidad:q,precioUnitario:p,costoUnitario:cat?(cat.costo||0):0});
+    }
+  });
+  // Accesorios: se validan contra el stock y se descuentan al guardar
+  const descontar=[];
+  let error='';
+  document.querySelectorAll('.va-b').forEach(d=>{
+    const val=d.querySelector('.va-c').value,q=parseInt(d.querySelector('.va-q').value)||0,p=parseFloat(d.querySelector('.va-p').value)||0;
+    if(!val||q<=0||p<=0)return;
+    const a=accDe(val);
+    if(!a){error='Un accesorio ya no está disponible. Recarga la página.';return;}
+    if(q>a.stock){error='No hay suficiente stock de "'+a.nombre+'": solo quedan '+a.stock+'.';return;}
+    items.push({tipo:'acc',prodId:a.pid,varIdx:a.vi,nombre:a.nombre,cantidad:q,precioUnitario:p,costoUnitario:a.costo||0});
+    descontar.push({pid:a.pid,vi:a.vi,q});
+  });
+  if(error){alert(error);return;}
+  if(!items.length){alert('Agrega al menos un pez o accesorio.');return;}
+  DB.ventas.push({
+    id:uid(),fecha:document.getElementById('v-f').value,
+    clienteNombre:document.getElementById('v-cl').value,
+    items,total:items.reduce((s,i)=>s+i.cantidad*i.precioUnitario,0)
+  });
+  // Descontar stock de accesorios
+  let tocado=false;
+  descontar.forEach(x=>{
+    const p=(HYGDB.productos||[]).find(y=>y.id===x.pid);
+    if(p&&p.variantes&&p.variantes[x.vi]){
+      p.variantes[x.vi].stock=Math.max(0,(p.variantes[x.vi].stock||0)-x.q);
+      tocado=true;
+    }
+  });
+  await save();
+  if(tocado)await saveHyg();
+  toast('toast-v');setTimeout(()=>initVenta(),1500);
 };
 window.renderHV=function(){
   const el=document.getElementById('hv-list');
@@ -1726,7 +2259,7 @@ window.hacerCorte=async function(){
   if(!DB.ventas.length&&!DB.importaciones.length){alert('No hay movimientos en este periodo para hacer corte.');return;}
   // Números del periodo actual
   const vTot=DB.ventas.reduce((s,v)=>s+v.total,0);
-  const cVend=DB.ventas.reduce((s,v)=>s+v.items.reduce((ss,it)=>{const c=DB.catalogo.find(x=>x.id===it.catId);return ss+(c?c.costo:0)*it.cantidad},0),0);
+  const cVend=DB.ventas.reduce((s,v)=>s+v.items.reduce((ss,it)=>{return ss+costoItem(it)*it.cantidad},0),0);
   const gOp=DB.gastos.reduce((s,g)=>s+g.monto,0);
   const gan=vTot-cVend-gOp;
   const pecesV=DB.ventas.reduce((s,v)=>s+v.items.reduce((ss,it)=>ss+it.cantidad,0),0);
