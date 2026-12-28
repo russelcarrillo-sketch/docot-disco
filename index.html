@@ -157,7 +157,7 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
 <body>
 <div id="sync-bar" class="sync">🔄 Guardando...</div>
 <div id="err-bar" style="display:none;position:sticky;top:0;z-index:101;background:rgba(255,107,107,.14);border-bottom:1px solid var(--rbd);padding:9px 1rem;font-size:13px;color:var(--red);align-items:center;justify-content:space-between;gap:10px">
-  <span>⚠️ No se pudo guardar. Revisa tu conexión.</span>
+  <span id="err-txt" style="line-height:1.4">⚠️ No se pudo guardar. Revisa tu conexión.</span>
   <button onclick="retrySave()" style="background:var(--rbg);border:1px solid var(--rbd);color:var(--red);border-radius:7px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;flex-shrink:0">Reintentar</button>
 </div>
 <div id="off-bar" style="display:none;position:sticky;top:0;z-index:101;background:rgba(255,198,109,.12);border-bottom:1px solid var(--abd);padding:7px 1rem;font-size:12px;color:var(--amber);text-align:center;font-weight:600">📡 Sin conexión — los cambios no se guardarán</div>
@@ -932,8 +932,14 @@ window.addEventListener('offline',updOnline);
 updOnline();
 // ── GUARDADO CON ERRORES VISIBLES ──
 let lastFailedSave=null;
-function showSaveErr(fn){
+function showSaveErr(fn,e){
   lastFailedSave=fn;
+  const t=document.getElementById('err-txt');
+  if(t){
+    const red=!navigator.onLine||(e&&/network|unavailable|offline|failed to get|deadline/i.test(e.message||''));
+    t.textContent=red?'⚠️ No se pudo guardar. Revisa tu conexión.'
+      :'⚠️ No se pudo guardar: '+((e&&(e.message||e.code))||'error desconocido');
+  }
   document.getElementById('err-bar').style.display='flex';
 }
 function hideSaveErr(){lastFailedSave=null;document.getElementById('err-bar').style.display='none';}
@@ -941,7 +947,7 @@ window.retrySave=function(){const f=lastFailedSave;hideSaveErr();if(f)f();};
 async function trySave(docRef,data,fn){
   sync(true);
   try{await setDoc(docRef,data);hideSaveErr();}
-  catch(e){console.error(e);showSaveErr(fn);}
+  catch(e){console.error(e);showSaveErr(fn,e);}
   sync(false);
 }
 async function save(){await trySave(DDOC,DB,save)}
@@ -2691,6 +2697,14 @@ function accAplicar(items,signo){
   return tocado;
 }
 function itemTipo(i){return i.tipo||'pez'}
+// Firestore rechaza cualquier campo en undefined, así que los quitamos.
+function limpio(o){const r={};for(const k in o)if(o[k]!==undefined&&o[k]!==null)r[k]=o[k];return r}
+// Convierte un artículo del apartado en línea de venta, sin claves vacías.
+function itemVenta(i,precio){
+  return limpio({tipo:itemTipo(i),catId:i.catId,prodId:i.prodId,varIdx:i.varIdx,
+    nombre:i.nombre||'',cantidad:i.cantidad||0,
+    precioUnitario:precio===undefined?(i.precio||0):precio,costoUnitario:i.costo||0});
+}
 // Los peces viajan por camión o avión; los accesorios por paquetería.
 // Si un registro trae las dos cosas, se agrupa con los peces.
 function apTienePez(a){return (a.items||[]).some(i=>itemTipo(i)==='pez')}
@@ -2774,12 +2788,15 @@ function apCard(a,t){
 // ── DETALLE ──
 window.openAp=function(id){
   const a=DB.apartados.find(x=>x.id===id);if(!a)return;
+  renderApd(a);go('pg-apd');
+};
+function apdTitulo(a){
   const e=apEtapa(a);
   document.getElementById('apd-n').textContent=a.clienteNombre||'(sin nombre)';
   document.getElementById('apd-f').textContent=(AP_ICONO[e]||'')+' '+({apartado:'Apartado',envio:'Envío pendiente',rifa:'Rifa',enviado:'Enviado'}[e])+' · '+fdate(a.fecha);
-  renderApd(a);go('pg-apd');
-};
+}
 function renderApd(a){
+  apdTitulo(a);
   const e=apEtapa(a),cerrado=e==='enviado',esRifa=apOrigen(a)==='rifa';
   const r=a.totalAcordado-a.totalAbonado;
   let h='';
@@ -2882,7 +2899,7 @@ window.liquidarAp=async function(id,auto){
   if(falta>0.01)abonos.push({id:uid(),fecha:hoy(),monto:falta});
   const ventaId=uid();
   DB.ventas.push({id:ventaId,fecha:hoy(),clienteNombre:a.clienteNombre,
-    items:(a.items||[]).map(i=>({tipo:itemTipo(i),catId:i.catId,prodId:i.prodId,varIdx:i.varIdx,nombre:i.nombre,cantidad:i.cantidad,precioUnitario:i.precio,costoUnitario:i.costo||0})),
+    items:(a.items||[]).map(i=>itemVenta(i)),
     total:a.totalAcordado,origen:'apartado'});
   DB.apartados=DB.apartados.map(x=>x.id!==id?x:Object.assign({},x,{etapa:'envio',origen:apOrigen(x),status:'pendiente',abonos,totalAbonado:a.totalAcordado,ventaId}));
   await save();
@@ -2910,8 +2927,7 @@ window.marcarEnviado=async function(id){
         let parte;
         if(ix===arr.length-1)parte=resto;
         else{parte=Math.round((base>0?ing*i.precio*i.cantidad/base:(pzs>0?ing*i.cantidad/pzs:0))*100)/100;resto=Math.round((resto-parte)*100)/100}
-        return{tipo:itemTipo(i),catId:i.catId,prodId:i.prodId,varIdx:i.varIdx,nombre:i.nombre,cantidad:i.cantidad,
-          precioUnitario:i.cantidad>0?Math.round(parte/i.cantidad*100)/100:0,costoUnitario:i.costo||0};
+        return itemVenta(i,i.cantidad>0?Math.round(parte/i.cantidad*100)/100:0);
       });
       const ventaId=uid();
       DB.ventas.push({id:ventaId,fecha:fenv,clienteNombre:a.clienteNombre,items:vitems,
@@ -2922,7 +2938,7 @@ window.marcarEnviado=async function(id){
       const ids=[];
       (a.items||[]).filter(i=>itemTipo(i)==='pez').forEach(i=>{
         const cat=DB.catalogo.find(c=>c.id===i.catId),bid=uid();
-        (DB.bajas=DB.bajas||[]).push({id:bid,catId:i.catId,nombre:i.nombre||(cat?cat.nombre:''),talla:cat?cat.talla:'',
+        (DB.bajas=DB.bajas||[]).push({id:bid,catId:i.catId||'',nombre:i.nombre||(cat?cat.nombre:'')||'',talla:(cat&&cat.talla)||'',
           cantidad:i.cantidad,fecha:fenv,motivo:'Rifa',
           notas:'Rifa'+(a.rifaCodigo?' '+a.rifaCodigo:'')+(a.clienteNombre?' · '+a.clienteNombre:'')});
         ids.push(bid);
@@ -3071,7 +3087,7 @@ window.saveAp=async function(){
     reg.totalAbonado=tot;reg.abonos=[{id:uid(),fecha:f,monto:tot}];
     const ventaId=uid();
     DB.ventas.push({id:ventaId,fecha:f,clienteNombre:cl,
-      items:items.map(i=>({tipo:i.tipo,catId:i.catId,prodId:i.prodId,varIdx:i.varIdx,nombre:i.nombre,cantidad:i.cantidad,precioUnitario:i.precio,costoUnitario:i.costo||0})),
+      items:items.map(i=>itemVenta(i)),
       total:tot,origen:'envio'});
     reg.ventaId=ventaId;
   }
