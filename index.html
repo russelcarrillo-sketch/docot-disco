@@ -65,6 +65,8 @@ button{font-family:inherit;cursor:pointer}
 .so{background:var(--teal);border-color:var(--teal);color:#0b1929;font-weight:700}
 .r2{display:flex;gap:8px;margin-bottom:12px}
 .r2 .btn{flex:1}
+.napt{font-size:13px;padding:10px 4px}
+.napt.on{background:var(--tbg);border-color:var(--tbd);color:var(--teal);font-weight:700}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .lbl{display:block;font-size:12px;color:var(--tx2);margin-bottom:4px;font-weight:500}
 .fld{margin-bottom:12px}
@@ -200,6 +202,7 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
       <div class="m"><div class="ml">Gastos operativos</div><div class="mv" id="d-gop">$0</div></div>
       <div class="m wide"><div class="ml">📊 Ganancia del mes (ventas – costo – gastos op.)</div><div class="mv" id="d-ganmes" style="font-size:20px">$0</div></div>
     </div>
+    <div id="d-env" style="display:none;cursor:pointer" onclick="apTab('envio');go('pg-ap')"></div>
     <div id="d-ap" style="display:none">
       <div class="div"></div>
       <div class="sec">Apartados activos</div>
@@ -656,48 +659,96 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
   <div class="p" id="hv-list"></div>
 </div>
 
-<!-- APARTADOS -->
+<!-- APARTADOS / ENVÍOS / RIFAS -->
 <div class="page" id="pg-ap">
-  <div class="ph"><div><h1>Apartados</h1><small>Reservas de clientes</small></div></div>
+  <div class="ph"><div><h1>Apartados y envíos</h1><small>Reservas, envíos pendientes y rifas</small></div></div>
+  <div class="itabs">
+    <button class="itab on" id="aptab-apartado" onclick="apTab('apartado')">📌 Apartados</button>
+    <button class="itab" id="aptab-envio" onclick="apTab('envio')">📦 Envíos</button>
+    <button class="itab" id="aptab-rifa" onclick="apTab('rifa')">🎟️ Rifas</button>
+  </div>
   <div class="p">
-    <button class="btn so w" id="btn-nap" onclick="go('pg-nap')">+ Nuevo apartado</button>
+    <button class="btn so w" id="btn-nap" onclick="nuevoAp()">+ Nuevo</button>
     <div id="ap-list"></div>
   </div>
 </div>
 
-<!-- NUEVO APARTADO -->
+<!-- NUEVO APARTADO / ENVÍO / RIFA -->
 <div class="page" id="pg-nap">
-  <div class="ph"><button class="back" onclick="go('pg-ap')">←</button><div><h1>Nuevo apartado</h1></div></div>
+  <div class="ph"><button class="back" onclick="go('pg-ap')">←</button><div><h1 id="nap-h1">Nuevo apartado</h1></div></div>
   <div class="p">
+    <div class="card" style="padding:.7rem .8rem">
+      <div class="lbl">Tipo de registro</div>
+      <div class="r2" style="margin-bottom:0">
+        <button class="btn df napt on" id="napt-apartado" onclick="setNapTipo('apartado')">📌 Apartado</button>
+        <button class="btn df napt" id="napt-envio" onclick="setNapTipo('envio')">📦 Envío</button>
+        <button class="btn df napt" id="napt-rifa" onclick="setNapTipo('rifa')">🎟️ Rifa</button>
+      </div>
+      <div id="nap-ayuda" style="font-size:12px;color:var(--tx3);margin-top:9px;line-height:1.45"></div>
+    </div>
+
     <div class="card"><div class="g2">
-      <div class="fld"><label class="lbl">Cliente *</label><input id="ap-cl" placeholder="Nombre"></div>
-      <div class="fld"><label class="lbl">Fecha</label><input id="ap-f" type="date"></div>
+      <div class="fld" style="margin-bottom:0"><label class="lbl">Cliente *</label><input id="ap-cl" placeholder="Nombre"></div>
+      <div class="fld" style="margin-bottom:0"><label class="lbl">Fecha de registro</label><input id="ap-f" type="date"></div>
     </div></div>
+
+    <div class="card" id="nap-rifa-box" style="display:none;border-color:var(--abd)">
+      <div class="sec">🎟️ Datos de la rifa</div>
+      <div class="g2">
+        <div class="fld"><label class="lbl">Fecha de la rifa</label><input id="ap-rfecha" type="date"></div>
+        <div class="fld"><label class="lbl">Código de rifa</label><input id="ap-rcod" placeholder="Ej. RIFA-012"></div>
+      </div>
+      <div class="fld" style="margin-bottom:6px"><label class="lbl">Ingreso de la rifa ($) <span style="color:var(--tx3);font-weight:400">— opcional</span></label><input id="ap-ring" type="number" placeholder="0"></div>
+      <div style="font-size:12px;color:var(--tx3);line-height:1.45">Si lo dejas vacío, al marcarlo como enviado el pez sale del inventario como <strong>baja con motivo «Rifa»</strong>, sin contarse como venta.</div>
+    </div>
+
+    <div class="sec" style="margin-top:14px">Artículos</div>
     <div id="ap-items"></div>
-    <button class="btn df w" onclick="addApI()">+ Otro pez</button>
-    <div class="card" style="border-color:var(--abd)">
-      <div class="fld"><label class="lbl">Abono inicial ($)</label><input id="ap-ab" type="number" placeholder="0.00"></div>
-      <div style="display:flex;justify-content:space-between;font-size:13px">
-        <span style="color:var(--tx2)">Total acordado</span>
-        <strong style="color:var(--amber)" id="ap-tot">$0.00</strong>
+    <div class="r2">
+      <button class="btn df" onclick="addApI()">🐟 + Pez</button>
+      <button class="btn df" onclick="addApA()">🔧 + Accesorio</button>
+    </div>
+
+    <div class="card">
+      <div class="sec">📦 Datos para el envío</div>
+      <div id="nap-envio-campos"></div>
+      <div class="g2" style="margin-top:10px">
+        <div class="fld" style="margin-bottom:0"><label class="lbl">Costo del envío ($)</label><input id="ap-ecosto" type="number" placeholder="0"></div>
+        <div class="fld" style="margin-bottom:0"><label class="lbl">Paquetería o transporte</label><input id="ap-epaq" placeholder="Estafeta, camión, avión..."></div>
+      </div>
+      <div style="background:var(--sf2);border-radius:var(--rs);padding:10px 12px;margin-top:12px">
+        <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0">
+          <input type="checkbox" id="ap-epag" style="width:20px;height:20px;flex-shrink:0;accent-color:var(--green)">
+          <span style="font-size:13.5px;font-weight:600;color:var(--tx)">El envío ya está pagado</span>
+        </label>
       </div>
     </div>
-    <button class="btn so w" onclick="saveAp()">Crear apartado</button>
+
+    <div class="card" id="nap-abono-box" style="border-color:var(--abd)">
+      <div class="fld" style="margin-bottom:0"><label class="lbl">Abono inicial ($)</label><input id="ap-ab" type="number" placeholder="0.00"></div>
+    </div>
+
+    <div class="tbox"><span>Total acordado</span><strong id="ap-tot" style="font-size:20px;color:var(--amber)">$0.00</strong></div>
+    <button class="btn so w" id="nap-save" onclick="saveAp()">Crear apartado</button>
   </div>
 </div>
 
 <!-- DETALLE APARTADO -->
 <div class="page" id="pg-apd">
   <div class="ph"><button class="back" onclick="go('pg-ap')">←</button><div><h1 id="apd-n"></h1><small id="apd-f"></small></div></div>
+  <div class="p" style="padding-bottom:0"><div class="toast" id="toast-apd">✓ Guardado</div></div>
   <div class="p" id="apd-body"></div>
 </div>
 
 <!-- EDITAR PECES APARTADO -->
 <div class="page" id="pg-ape">
-  <div class="ph"><button class="back" id="ape-back">←</button><div><h1>Editar peces</h1></div></div>
+  <div class="ph"><button class="back" id="ape-back">←</button><div><h1>Editar artículos</h1></div></div>
   <div class="p">
     <div id="ape-items"></div>
-    <button class="btn df w" onclick="addApeI()">+ Otro pez</button>
+    <div class="r2">
+      <button class="btn df" onclick="addApeI()">🐟 + Pez</button>
+      <button class="btn df" onclick="addApeA()">🔧 + Accesorio</button>
+    </div>
     <div class="card" style="border-color:var(--tbd);margin-bottom:12px">
       <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:3px">
         <span style="color:var(--tx2)">Nuevo total acordado</span>
@@ -846,13 +897,14 @@ function hoy(){return new Date().toISOString().split('T')[0]}
 function fmt(n){return '$'+Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function fdate(f){if(!f)return'';return new Date(f+'T12:00:00').toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'})}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function sync(on){document.getElementById('sync-bar').classList.toggle('on',on)}
 
 function getStock(cid){
   let n=0;
   DB.importaciones.forEach(i=>i.items.forEach(it=>{if(it.catId===cid)n+=it.cantidad}));
   DB.ventas.forEach(v=>v.items.forEach(it=>{if(it.catId===cid)n-=it.cantidad}));
-  DB.apartados.filter(a=>a.status==='pendiente').forEach(a=>a.items.forEach(it=>{if(it.catId===cid)n-=it.cantidad}));
+  DB.apartados.filter(apReserva).forEach(a=>a.items.forEach(it=>{if(it.catId===cid)n-=it.cantidad}));
   (DB.bajas||[]).forEach(b=>{if(b.catId===cid)n-=b.cantidad});
   return Math.max(0,n);
 }
@@ -925,7 +977,7 @@ window.archiveOldYears=async function(){
   const oldI=DB.importaciones.filter(i=>i.fecha<corte);
   const oldG=DB.gastos.filter(g=>g.fecha<corte);
   const oldB=(DB.bajas||[]).filter(b=>(b.fecha||'')<corte);
-  const oldA=DB.apartados.filter(a=>a.status!=='pendiente'&&(a.fecha||'')<corte);
+  const oldA=DB.apartados.filter(a=>!apAbierto(a)&&(a.fecha||'')<corte);
   const total=oldV.length+oldI.length+oldG.length+oldB.length+oldA.length;
   if(!total){alert('No hay movimientos de años anteriores para archivar.');return;}
   if(!confirm('Se archivarán '+total+' movimientos anteriores a '+y+' (ventas, importaciones, gastos, bajas y apartados cerrados).\n\nEl stock actual se conserva intacto mediante un "Saldo inicial". Los totales del dashboard reflejarán solo '+y+' en adelante.\n\nSe guarda una copia completa en el documento de archivo. ¿Continuar?'))return;
@@ -948,7 +1000,7 @@ window.archiveOldYears=async function(){
     DB.importaciones=DB.importaciones.filter(i=>i.fecha>=corte);
     DB.gastos=DB.gastos.filter(g=>g.fecha>=corte);
     DB.bajas=(DB.bajas||[]).filter(b=>(b.fecha||'')>=corte);
-    DB.apartados=DB.apartados.filter(a=>a.status==='pendiente'||(a.fecha||'')>=corte);
+    DB.apartados=DB.apartados.filter(a=>apAbierto(a)||(a.fecha||'')>=corte);
     if(saldoItems.length)DB.importaciones.unshift({id:uid(),fecha:corte,notas:'Saldo inicial '+y+' (archivado automático)',items:saldoItems});
     await setDoc(DDOC,DB);
     sync(false);
@@ -1119,7 +1171,7 @@ function renderDash(){
   const vMes=DB.ventas.filter(v=>v.fecha.startsWith(mes)).reduce((s,v)=>s+v.total,0);
   const gMes=DB.gastos.filter(g=>g.fecha.startsWith(mes)).reduce((s,g)=>s+g.monto,0)+DB.importaciones.filter(i=>i.fecha.startsWith(mes)).reduce((s,i)=>s+i.items.reduce((ss,it)=>ss+it.cantidad*it.costo,0),0);
   const st=DB.catalogo.reduce((s,c)=>s+getStock(c.id),0);
-  const apA=DB.apartados.filter(a=>a.status==='pendiente');
+  const apA=DB.apartados.filter(a=>apEtapa(a)==='apartado');
   document.getElementById('d-gastado').textContent=fmt(gastado);
   document.getElementById('d-vendido').textContent=fmt(vendido);
   const ge=document.getElementById('d-ganancia');ge.textContent=fmt(gan);ge.style.color=gan>=0?'var(--green)':'var(--red)';
@@ -1127,6 +1179,20 @@ function renderDash(){
   document.getElementById('d-gmes').textContent=fmt(gMes);
   document.getElementById('d-stock').textContent=st+' peces';
   document.getElementById('d-gop').textContent=fmt(gOp);
+  // Pendientes de mandar (envíos y rifas)
+  const pend=DB.apartados.filter(a=>{const e=apEtapa(a);return e==='envio'||e==='rifa'});
+  const de=document.getElementById('d-env');
+  if(pend.length){
+    const sinDatos=pend.filter(a=>envioVacio(a.cliente)).length;
+    const sinPagar=pend.filter(a=>a.envioCosto>0&&!a.envioPagado).length;
+    const nPez=pend.filter(a=>apModo(a)==='pez').length,nAcc=pend.length-nPez;
+    const desglose=[nPez?'🐟 '+nPez+' de peces':'',nAcc?'🔧 '+nAcc+' de accesorios':''].filter(Boolean).join('  ·  ');
+    const notas=[];
+    if(sinDatos)notas.push(sinDatos+' sin datos de envío');
+    if(sinPagar)notas.push(sinPagar+' con envío sin pagar');
+    de.style.display='block';
+    de.innerHTML='<div class="div"></div><div class="card" style="border-color:var(--abd);margin-bottom:0"><div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:700;font-size:15px">📦 '+pend.length+(pend.length===1?' pedido por mandar':' pedidos por mandar')+'</div>'+'<div style="font-size:12px;color:var(--tx2);margin-top:3px">'+desglose+'</div>'+(notas.length?'<div style="font-size:12px;color:var(--amber);margin-top:3px">⚠ '+notas.join(' · ')+'</div>':'')+'</div><span style="color:var(--teal);font-size:20px">›</span></div></div>';
+  }else de.style.display='none';
   const ab=document.getElementById('d-ap');
   if(apA.length){
     ab.style.display='block';
@@ -1566,7 +1632,7 @@ function renderInv(){
   const el=document.getElementById('inv-list');
   if(!DB.catalogo.length){el.innerHTML='<div class="empty"><div style="font-size:36px;opacity:.5;margin-bottom:10px">🐟</div><p>Agrega tu primer tipo de pez</p></div>';return}
   el.innerHTML=DB.catalogo.map(cat=>{
-    const st=getStock(cat.id),enAp=DB.apartados.filter(a=>a.status==='pendiente').reduce((s,a)=>s+a.items.filter(i=>i.catId===cat.id).reduce((ss,i)=>ss+i.cantidad,0),0);
+    const st=getStock(cat.id),enAp=DB.apartados.filter(apReserva).reduce((s,a)=>s+a.items.filter(i=>i.catId===cat.id).reduce((ss,i)=>ss+i.cantidad,0),0);
     const bj=(DB.bajas||[]).filter(b=>b.catId===cat.id).reduce((s,b)=>s+b.cantidad,0);
     const imgs=Array.isArray(IMGS[cat.id])?IMGS[cat.id]:IMGS[cat.id]?[IMGS[cat.id]]:[];
     return `<div class="fcard">
@@ -2081,17 +2147,7 @@ window.addVI=function(){
 window.rnVI=function(){document.querySelectorAll('.vi-b').forEach((b,i)=>b.querySelector('span').textContent=`PEZ ${i+1}`)};
 
 // ── LÍNEAS DE ACCESORIO EN LA VENTA ──
-function accDisponibles(){
-  const out=[];
-  (HYGDB.productos||[]).forEach(p=>{
-    (p.variantes||[]).forEach((v,vi)=>{
-      if((v.stock||0)>0)out.push({pid:p.id,vi,
-        etiqueta:(p.modelo?p.modelo+' · ':'')+p.nombre+(v.desc?' – '+v.desc:'')+' ('+v.stock+' disp.)',
-        nombre:p.nombre+(v.desc?' – '+v.desc:''),precio:v.precio||0,costo:v.costo||0,stock:v.stock||0});
-    });
-  });
-  return out;
-}
+function accDisponibles(){return accDisponiblesPara(null)}
 window.addVA=function(){
   const disp=accDisponibles();
   if(!disp.length){alert('No hay accesorios con stock.');return;}
@@ -2298,7 +2354,7 @@ window.hacerCorte=async function(){
   const corteId='corte_'+Date.now();
   // Variedades que se quedan (con remanente o apartado pendiente) y las que se van
   const keep=new Set(rem.map(r=>r.catId));
-  DB.apartados.filter(a=>a.status==='pendiente').forEach(a=>a.items.forEach(it=>keep.add(it.catId)));
+  DB.apartados.filter(apAbierto).forEach(a=>a.items.forEach(it=>keep.add(it.catId)));
   const removed=DB.catalogo.filter(c=>!keep.has(c.id)).map(c=>c.id);
   const remImgs={};
   removed.forEach(cid=>{if(IMGS[cid])remImgs[cid]=IMGS[cid];});
@@ -2311,7 +2367,7 @@ window.hacerCorte=async function(){
       importaciones:JSON.stringify(DB.importaciones),
       gastos:JSON.stringify(DB.gastos),
       bajas:JSON.stringify(DB.bajas||[]),
-      apartados:JSON.stringify(DB.apartados.filter(a=>a.status!=='pendiente')),
+      apartados:JSON.stringify(DB.apartados.filter(a=>!apAbierto(a))),
       catalogo:JSON.stringify(DB.catalogo),
       imgsRemovidas:JSON.stringify(remImgs)
     });
@@ -2320,7 +2376,7 @@ window.hacerCorte=async function(){
     DB.cortes.push({id:corteId,numero:num,fechaInicio:fIni,fechaFin:hoy(),ventasTotal:vTot,costoVendido:cVend,gastosOp:gOp,ganancia:gan,pecesVendidos:pecesV,numVentas:DB.ventas.length,inversion:inv,remanente:rem,valorRemanente:remVal});
     // 3. Iniciar periodo nuevo
     DB.ventas=[];DB.gastos=[];DB.bajas=[];
-    DB.apartados=DB.apartados.filter(a=>a.status==='pendiente');
+    DB.apartados=DB.apartados.filter(apAbierto);
     DB.importaciones=rem.length?[{id:uid(),fecha:hoy(),notas:'Remanente del corte #'+num,items:rem.map(r=>({catId:r.catId,nombre:r.nombre,cantidad:r.cantidad,costo:r.costo}))}]:[];
     // 4. Quitar del catálogo las variedades sin remanente ni apartado pendiente
     DB.catalogo=DB.catalogo.filter(c=>keep.has(c.id));
@@ -2544,84 +2600,555 @@ window.delPedido=async function(id){
 };
 window.delV=async function(id){if(confirm('¿Borrar esta venta?')){DB.ventas=DB.ventas.filter(v=>v.id!==id);await save();renderHV()}};
 
-// ── APARTADOS ──────────────────────────────────────────────
+// ── APARTADOS · ENVÍOS PENDIENTES · RIFAS ──────────────────
+// Etapas de un registro:
+//   apartado → el cliente va abonando. Aparta el stock.
+//   envio    → ya pagado por completo, falta mandarlo. La venta ya quedó registrada.
+//   rifa     → premio de rifa, falta mandarlo. Aparta el stock (aún no sale del inventario).
+//   enviado  → cerrado.
+function apEtapa(a){
+  if(a.etapa)return a.etapa;
+  return a.status==='liquidado'?'enviado':'apartado';   // registros de antes
+}
+function apReserva(a){const e=apEtapa(a);return e==='apartado'||e==='rifa'}
+function apAbierto(a){return apEtapa(a)!=='enviado'}
+function apOrigen(a){return a.origen||(apEtapa(a)==='rifa'?'rifa':'apartado')}
+const AP_ICONO={apartado:'📌',envio:'📦',rifa:'🎟️',enviado:'✅'};
+const AP_AYUDA={
+  apartado:'El cliente va abonando. El stock queda apartado y cuando termine de pagar pasa solo a «Envíos pendientes».',
+  envio:'Ya está pagado completo y solo falta mandarlo. Se registra la venta en automático al crearlo.',
+  rifa:'Premio de una rifa. Queda pendiente de envío sin contarse como venta, y el stock se aparta.'
+};
+
+// ── Datos de envío (los mismos campos al crear y al editar) ──
+const ENVIO_CAMPOS=[
+  {k:'nombre',  l:'Nombre de quien recibe', ph:'Nombre completo', w:1},
+  {k:'tel',     l:'Teléfono',               ph:'10 dígitos', t:'tel'},
+  {k:'email',   l:'Correo electrónico',     ph:'correo@ejemplo.com', t:'email'},
+  {k:'calle',   l:'Calle',                  ph:'Nombre de la calle', w:1},
+  {k:'numero',  l:'Número exterior',        ph:'123'},
+  {k:'interior',l:'Número interior',        ph:'Depto, casa...'},
+  {k:'colonia', l:'Colonia',                ph:'Colonia'},
+  {k:'cp',      l:'Código postal',          ph:'00000'},
+  {k:'ciudad',  l:'Ciudad o municipio',     ph:'Ciudad'},
+  {k:'estado',  l:'Estado',                 ph:'Estado'},
+  {k:'refs',    l:'Referencias',            ph:'Entre calles, color de la casa...', w:1}
+];
+function envioHTML(px,d){
+  d=d||{};
+  return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+ENVIO_CAMPOS.map(c=>
+    `<div class="fld" style="margin-bottom:0${c.w?';grid-column:1/-1':''}"><label class="lbl">${c.l}</label><input id="${px}-${c.k}" type="${c.t||'text'}" placeholder="${c.ph}" value="${esc(d[c.k]||'')}"></div>`
+  ).join('')+'</div>';
+}
+function envioLeer(px){const o={};ENVIO_CAMPOS.forEach(c=>{const e=document.getElementById(px+'-'+c.k);if(e)o[c.k]=e.value.trim()});return o}
+function envioVacio(d){return !d||!ENVIO_CAMPOS.some(c=>String(d[c.k]||'').trim())}
+function envioResumen(d){
+  if(envioVacio(d))return '';
+  const l=[];
+  const dir=[d.calle,d.numero?'#'+d.numero:'',d.interior?'int. '+d.interior:''].filter(Boolean).join(' ');
+  if(dir)l.push(esc(dir));
+  const c2=[d.colonia,d.cp?'C.P. '+d.cp:''].filter(Boolean).join(', ');
+  if(c2)l.push(esc(c2));
+  const c3=[d.ciudad,d.estado].filter(Boolean).join(', ');
+  if(c3)l.push(esc(c3));
+  if(d.refs)l.push('<span style="color:var(--tx3)">'+esc(d.refs)+'</span>');
+  return l.join('<br>');
+}
+
+// ── Accesorios disponibles contando lo que este registro ya tiene apartado ──
+function accDisponiblesPara(a){
+  const extra={};
+  if(a)(a.items||[]).filter(i=>i.tipo==='acc').forEach(i=>{
+    const k=i.prodId+'|'+i.varIdx;extra[k]=(extra[k]||0)+i.cantidad;
+  });
+  const out=[];
+  (HYGDB.productos||[]).forEach(p=>{
+    (p.variantes||[]).forEach((v,vi)=>{
+      const disp=(v.stock||0)+(extra[p.id+'|'+vi]||0);
+      if(disp>0)out.push({pid:p.id,vi,
+        etiqueta:(p.modelo?p.modelo+' · ':'')+p.nombre+(v.desc?' – '+v.desc:'')+' ('+disp+' disp.)',
+        nombre:p.nombre+(v.desc?' – '+v.desc:''),precio:v.precio||0,costo:v.costo||0,stock:disp});
+    });
+  });
+  return out;
+}
+function accEn(lista,val){
+  if(!val)return null;
+  const p=val.split('|');
+  return lista.find(a=>a.pid===p[0]&&String(a.vi)===p[1])||null;
+}
+// Mueve el stock de los accesorios del registro. signo -1 aparta, +1 devuelve.
+function accAplicar(items,signo){
+  let tocado=false;
+  (items||[]).filter(i=>i.tipo==='acc').forEach(i=>{
+    const p=(HYGDB.productos||[]).find(y=>y.id===i.prodId);
+    if(p&&p.variantes&&p.variantes[i.varIdx]){
+      const v=p.variantes[i.varIdx];
+      v.stock=Math.max(0,(v.stock||0)+signo*i.cantidad);
+      tocado=true;
+    }
+  });
+  return tocado;
+}
+function itemTipo(i){return i.tipo||'pez'}
+// Los peces viajan por camión o avión; los accesorios por paquetería.
+// Si un registro trae las dos cosas, se agrupa con los peces.
+function apTienePez(a){return (a.items||[]).some(i=>itemTipo(i)==='pez')}
+function apModo(a){return apTienePez(a)?'pez':'acc'}
+const AP_MODO={pez:{ic:'🐟',nom:'Peces',via:'camión o avión',lbl:'Transporte',ph:'Camión, avión, aerolínea...'},
+                acc:{ic:'🔧',nom:'Accesorios',via:'paquetería',lbl:'Paquetería',ph:'Estafeta, DHL, Fedex...'}};
+function apTotalItems(a){return (a.items||[]).reduce((s,i)=>s+i.precio*i.cantidad,0)}
+
+// ── LISTA CON PESTAÑAS ──
+let apTabActual='apartado',napTipo='apartado',napPend='';
+window.apTab=function(t){
+  apTabActual=t;
+  ['apartado','envio','rifa'].forEach(x=>document.getElementById('aptab-'+x).classList.toggle('on',x===t));
+  renderAp();
+};
+window.nuevoAp=function(){napPend=apTabActual;go('pg-nap')};
+
+function apCuentas(){
+  return{
+    apartado:DB.apartados.filter(a=>apEtapa(a)==='apartado').length,
+    envio:DB.apartados.filter(a=>apEtapa(a)==='envio').length,
+    rifa:DB.apartados.filter(a=>apEtapa(a)==='rifa').length
+  };
+}
 function renderAp(){
-  const act=DB.apartados.filter(a=>a.status==='pendiente'),liq=DB.apartados.filter(a=>a.status==='liquidado');
-  document.getElementById('btn-nap').disabled=!DB.catalogo.filter(c=>getStock(c.id)>0).length;
-  const el=document.getElementById('ap-list');
-  if(!DB.apartados.length){el.innerHTML='<div class="empty"><div style="font-size:36px;opacity:.5;margin-bottom:10px">📌</div><p>No hay apartados</p></div>';return}
+  const n=apCuentas();
+  document.getElementById('aptab-apartado').textContent='📌 Apartados'+(n.apartado?' ('+n.apartado+')':'');
+  document.getElementById('aptab-envio').textContent='📦 Envíos'+(n.envio?' ('+n.envio+')':'');
+  document.getElementById('aptab-rifa').textContent='🎟️ Rifas'+(n.rifa?' ('+n.rifa+')':'');
+  document.getElementById('btn-nap').disabled=!DB.catalogo.filter(c=>getStock(c.id)>0).length&&!accDisponibles().length;
+
+  const t=apTabActual,el=document.getElementById('ap-list');
+  const activos=DB.apartados.filter(a=>apEtapa(a)===t);
+  const cerrados=t==='apartado'?[]
+    :DB.apartados.filter(a=>apEtapa(a)==='enviado'&&(t==='rifa'?apOrigen(a)==='rifa':apOrigen(a)!=='rifa'));
+
+  if(!activos.length&&!cerrados.length){
+    const vacio={apartado:['📌','No hay apartados activos','Los apartados se liquidan por abonos y al quedar pagados pasan a «Envíos».'],
+                 envio:['📦','No hay envíos pendientes','Aquí caen los apartados que ya se pagaron completos y los envíos que registres directo.'],
+                 rifa:['🎟️','No hay rifas pendientes','Registra aquí los premios de rifa que falta mandar.']}[t];
+    el.innerHTML='<div class="empty"><div style="font-size:36px;opacity:.5;margin-bottom:10px">'+vacio[0]+'</div><p style="font-weight:600;margin-bottom:6px">'+vacio[1]+'</p><p style="font-size:12.5px;line-height:1.5">'+vacio[2]+'</p></div>';
+    return;
+  }
   let h='';
-  if(act.length){h+='<div class="sec">Activos</div>'+act.map(a=>{const r=a.totalAcordado-a.totalAbonado,pct=Math.min(100,(a.totalAbonado/a.totalAcordado)*100);return`<div class="card" style="cursor:pointer" onclick="openAp('${a.id}')"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px"><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">${a.clienteNombre}</div><div style="font-size:12px;color:var(--tx3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.items.map(i=>i.cantidad+'x '+i.nombre).join(', ')}</div></div><span class="bdg bw" style="margin-left:8px">Debe ${fmt(r)}</span></div><div class="prog"><div class="pf" style="width:${pct.toFixed(0)}%;background:var(--amber)"></div></div><div style="font-size:11px;color:var(--tx3);text-align:right;margin-top:2px">${pct.toFixed(0)}% de ${fmt(a.totalAcordado)}</div></div>`}).join('')}
-  if(liq.length){h+='<div class="sec" style="margin-top:14px">Liquidados</div>'+liq.map(a=>`<div class="card" style="opacity:.6;cursor:pointer" onclick="openAp('${a.id}')"><div style="display:flex;justify-content:space-between"><div><div style="font-weight:600;font-size:14px">${a.clienteNombre}</div><div style="font-size:12px;color:var(--tx3)">${fmt(a.totalAcordado)} · ${fdate(a.fecha)}</div></div><span class="bdg bg">✓ Liquidado</span></div></div>`).join('')}
+  if(activos.length){
+    if(t==='apartado'){
+      h+='<div class="sec">Activos</div>'+activos.map(a=>apCard(a,t)).join('');
+    }else{
+      // Pendientes de mandar, separados porque son envíos distintos
+      h+='<div class="sec">'+(t==='envio'?'Por mandar':'Pendientes de mandar')+'</div>';
+      ['pez','acc'].forEach(m=>{
+        const g=activos.filter(a=>apModo(a)===m);
+        if(!g.length)return;
+        const M=AP_MODO[m];
+        h+=`<div style="display:flex;align-items:center;gap:7px;margin:14px 0 8px"><span style="font-size:15px">${M.ic}</span><strong style="font-size:13.5px">${M.nom}</strong><span style="font-size:11.5px;color:var(--tx3)">· ${M.via}</span><span class="bdg" style="margin-left:auto;background:var(--sf2);border-color:var(--bd2);color:var(--tx2)">${g.length}</span></div>`;
+        h+=g.map(a=>apCard(a,t)).join('');
+      });
+    }
+  }
+  if(cerrados.length){
+    h+='<div class="sec" style="margin-top:16px">Ya enviados</div>';
+    h+=[...cerrados].reverse().slice(0,40).map(a=>`<div class="card" style="opacity:.6;cursor:pointer" onclick="openAp('${a.id}')"><div style="display:flex;justify-content:space-between;align-items:center"><div style="flex:1;min-width:0"><div style="font-weight:600;font-size:14px">${esc(a.clienteNombre||'')}</div><div style="font-size:12px;color:var(--tx3)">${fmt(a.totalAcordado)} · ${fdate(a.fechaEnvio||a.fecha)}${a.rifaCodigo?' · '+esc(a.rifaCodigo):''}</div></div><span class="bdg bg">✓ Enviado</span></div></div>`).join('');
+  }
   el.innerHTML=h;
 }
-window.openAp=function(id){const a=DB.apartados.find(x=>x.id===id);if(!a)return;document.getElementById('apd-n').textContent=a.clienteNombre;document.getElementById('apd-f').textContent='Apartado · '+fdate(a.fecha);renderApd(a);go('pg-apd')};
+function apCard(a,t){
+  const lista=(a.items||[]).map(i=>i.cantidad+'x '+i.nombre).join(', ');
+  const envPend=a.envioCosto>0&&!a.envioPagado;
+  const avisoEnv=envPend?`<span class="bdg bw" style="margin-left:6px">Envío sin pagar</span>`:'';
+  if(t==='apartado'){
+    const r=a.totalAcordado-a.totalAbonado,pct=a.totalAcordado>0?Math.min(100,(a.totalAbonado/a.totalAcordado)*100):0;
+    return`<div class="card" style="cursor:pointer" onclick="openAp('${a.id}')"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px"><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">${esc(a.clienteNombre||'')}</div><div style="font-size:12px;color:var(--tx3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(lista)}</div></div><span class="bdg bw" style="margin-left:8px">Debe ${fmt(r)}</span></div><div class="prog"><div class="pf" style="width:${pct.toFixed(0)}%;background:var(--amber)"></div></div><div style="font-size:11px;color:var(--tx3);text-align:right;margin-top:2px">${pct.toFixed(0)}% de ${fmt(a.totalAcordado)}</div></div>`;
+  }
+  const extra=t==='rifa'
+    ?`<div style="font-size:11.5px;color:var(--tx3);margin-top:4px">${a.rifaCodigo?'🎟️ '+esc(a.rifaCodigo):''}${a.rifaCodigo&&a.rifaFecha?' · ':''}${a.rifaFecha?fdate(a.rifaFecha):''}</div>`
+    :`<div style="font-size:11.5px;color:var(--tx3);margin-top:4px">${fmt(a.totalAcordado)} · ${fdate(a.fecha)}</div>`;
+  const dir=envioVacio(a.cliente)?`<div style="font-size:11.5px;color:var(--red);margin-top:4px">⚠ Faltan los datos de envío</div>`:'';
+  return`<div class="card" style="cursor:pointer;border-color:${envPend?'var(--abd)':'var(--bd)'}" onclick="openAp('${a.id}')"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:15px">${esc(a.clienteNombre||'')}${avisoEnv}</div><div style="font-size:12px;color:var(--tx3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(lista)}</div>${extra}${dir}</div><span class="bdg ${envPend?'bw':'bg'}" style="margin-left:8px">${t==='rifa'?'🎟️ Rifa':'📦 Por mandar'}</span></div></div>`;
+}
+
+// ── DETALLE ──
+window.openAp=function(id){
+  const a=DB.apartados.find(x=>x.id===id);if(!a)return;
+  const e=apEtapa(a);
+  document.getElementById('apd-n').textContent=a.clienteNombre||'(sin nombre)';
+  document.getElementById('apd-f').textContent=(AP_ICONO[e]||'')+' '+({apartado:'Apartado',envio:'Envío pendiente',rifa:'Rifa',enviado:'Enviado'}[e])+' · '+fdate(a.fecha);
+  renderApd(a);go('pg-apd');
+};
 function renderApd(a){
-  const r=a.totalAcordado-a.totalAbonado,pct=Math.min(100,(a.totalAbonado/a.totalAcordado)*100),liq=a.status==='liquidado';
-  let h=`<div class="card" style="border-color:${liq?'var(--gbd)':'var(--abd)'}"><div class="irow"><span style="color:var(--tx2)">Total acordado</span><strong>${fmt(a.totalAcordado)}</strong></div><div class="irow"><span style="color:var(--tx2)">Abonado</span><strong style="color:var(--green)">${fmt(a.totalAbonado)}</strong></div><div class="irow" style="border:none"><span style="color:var(--tx2)">Restante</span><strong style="color:${r>0?'var(--red)':'var(--green)'}">${fmt(r)}</strong></div><div class="prog"><div class="pf" style="width:${pct.toFixed(0)}%;background:${liq?'var(--green)':'var(--amber)'}"></div></div><div style="font-size:11px;color:var(--tx3);text-align:right;margin-top:2px">${pct.toFixed(0)}% pagado</div></div>`;
-  h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div class="sec" style="margin:0">Peces apartados</div>${!liq?`<button onclick="openApe('${a.id}')" style="border:1px solid var(--tbd);background:var(--tbg);color:var(--teal);border-radius:var(--rs);padding:5px 10px;font-size:12px;cursor:pointer;font-weight:600">✏️ Editar peces</button>`:''}</div>${a.items.map(i=>`<div class="irow"><span>${i.cantidad}x ${i.nombre}</span><span style="color:var(--tx2)">${fmt(i.precio*i.cantidad)}</span></div>`).join('')}</div>`;
-  if(a.abonos.length)h+=`<div class="card"><div class="sec">Historial de abonos</div>${a.abonos.map(ab=>`<div class="irow"><span style="color:var(--tx3)">${fdate(ab.fecha)}</span><strong style="color:var(--green)">+${fmt(ab.monto)}</strong></div>`).join('')}</div>`;
-  if(!liq)h+=`<div class="card"><div class="sec">Registrar abono</div><div class="fld"><label class="lbl">Fecha</label><input id="abn-f" type="date" value="${hoy()}"></div><div style="display:flex;gap:8px;margin-bottom:8px"><input id="abn-m" type="number" placeholder="Monto ($)" style="flex:1"><button class="btn pr" onclick="abonar('${a.id}')" style="white-space:nowrap">Abonar</button></div></div><button class="btn su w" onclick="liquidar('${a.id}')">✓ Marcar como liquidado</button>`;
-  else h+=`<div class="liqok">✓ Apartado liquidado y registrado como venta</div>`;
-  h+=`<button class="btn da w" onclick="delAp('${a.id}')">🗑 Borrar apartado</button>`;
+  const e=apEtapa(a),cerrado=e==='enviado',esRifa=apOrigen(a)==='rifa';
+  const r=a.totalAcordado-a.totalAbonado;
+  let h='';
+
+  // Dinero
+  if(e==='apartado'){
+    const pct=a.totalAcordado>0?Math.min(100,(a.totalAbonado/a.totalAcordado)*100):0;
+    h+=`<div class="card" style="border-color:var(--abd)"><div class="irow"><span style="color:var(--tx2)">Total acordado</span><strong>${fmt(a.totalAcordado)}</strong></div><div class="irow"><span style="color:var(--tx2)">Abonado</span><strong style="color:var(--green)">${fmt(a.totalAbonado)}</strong></div><div class="irow" style="border:none"><span style="color:var(--tx2)">Restante</span><strong style="color:${r>0?'var(--red)':'var(--green)'}">${fmt(r)}</strong></div><div class="prog"><div class="pf" style="width:${pct.toFixed(0)}%;background:var(--amber)"></div></div><div style="font-size:11px;color:var(--tx3);text-align:right;margin-top:2px">${pct.toFixed(0)}% pagado</div></div>`;
+  }else if(!esRifa){
+    h+=`<div class="card" style="border-color:var(--gbd)"><div class="irow" style="border:none"><span style="color:var(--tx2)">Total ${cerrado?'cobrado':'pagado'}</span><strong style="color:var(--green)">${fmt(a.totalAcordado)}</strong></div></div>`;
+  }
+
+  // Rifa
+  if(esRifa){
+    h+=`<div class="card" style="border-color:var(--abd)"><div class="sec">🎟️ Datos de la rifa</div>
+    <div class="g2"><div class="fld" style="margin-bottom:0"><label class="lbl">Fecha de la rifa</label><input id="apd-rfecha" type="date" value="${esc(a.rifaFecha||'')}" ${cerrado?'disabled':''}></div><div class="fld" style="margin-bottom:0"><label class="lbl">Código de rifa</label><input id="apd-rcod" placeholder="Ej. RIFA-012" value="${esc(a.rifaCodigo||'')}" ${cerrado?'disabled':''}></div></div>
+    <div class="fld" style="margin:10px 0 0"><label class="lbl">Ingreso de la rifa ($) — opcional</label><input id="apd-ring" type="number" placeholder="0" value="${a.rifaIngreso?a.rifaIngreso:''}" ${cerrado?'disabled':''}></div>
+    ${cerrado?'':'<div style="font-size:11.5px;color:var(--tx3);margin-top:7px;line-height:1.45">Vacío = al enviarlo los peces salen como baja con motivo «Rifa», sin contarse como venta.</div>'}</div>`;
+  }
+
+  // Artículos
+  const peces=(a.items||[]).filter(i=>itemTipo(i)==='pez'),accs=(a.items||[]).filter(i=>itemTipo(i)==='acc');
+  h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div class="sec" style="margin:0">Artículos</div>${!cerrado?`<button onclick="openApe('${a.id}')" style="border:1px solid var(--tbd);background:var(--tbg);color:var(--teal);border-radius:var(--rs);padding:5px 10px;font-size:12px;cursor:pointer;font-weight:600">✏️ Editar</button>`:''}</div>`;
+  const monto=i=>esRifa
+    ?`<span style="color:var(--tx3);font-size:11.5px">valor ${fmt(i.precio*i.cantidad)}</span>`
+    :`<span style="color:var(--tx2)">${fmt(i.precio*i.cantidad)}</span>`;
+  if(peces.length)h+=peces.map(i=>`<div class="irow"><span>🐟 ${i.cantidad}x ${esc(i.nombre)}</span>${monto(i)}</div>`).join('');
+  if(accs.length)h+=accs.map(i=>`<div class="irow"><span>🔧 ${i.cantidad}x ${esc(i.nombre)}</span>${monto(i)}</div>`).join('');
+  if(!peces.length&&!accs.length)h+='<div style="font-size:13px;color:var(--tx3)">Sin artículos</div>';
+  h+=`</div>`;
+
+  // Datos de envío
+  h+=`<div class="card" style="border-color:${envioVacio(a.cliente)&&!cerrado?'var(--rbd)':'var(--bd)'}">
+    <div class="sec">📦 Datos para el envío</div>
+    ${cerrado
+      ? (envioVacio(a.cliente)?'<div style="font-size:13px;color:var(--tx3)">Sin datos de envío</div>':`<div style="font-size:13.5px;line-height:1.6"><strong>${esc(a.cliente.nombre||'')}</strong><br>${envioResumen(a.cliente)}</div><div style="font-size:12.5px;color:var(--tx2);margin-top:8px">${esc(a.cliente.tel||'')}${a.cliente.tel&&a.cliente.email?' · ':''}${esc(a.cliente.email||'')}</div>`)
+      : envioHTML('apd-e',a.cliente)+`
+      <div class="g2" style="margin-top:10px"><div class="fld" style="margin-bottom:0"><label class="lbl">Costo del envío ($)</label><input id="apd-ecosto" type="number" placeholder="0" value="${a.envioCosto?a.envioCosto:''}"></div><div class="fld" style="margin-bottom:0"><label class="lbl">${AP_MODO[apModo(a)].lbl}</label><input id="apd-epaq" placeholder="${AP_MODO[apModo(a)].ph}" value="${esc(a.envioPaq||'')}"></div></div>
+      <div style="background:var(--sf2);border-radius:var(--rs);padding:10px 12px;margin-top:12px"><label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin:0"><input type="checkbox" id="apd-epag" ${a.envioPagado?'checked':''} style="width:20px;height:20px;flex-shrink:0;accent-color:var(--green)"><span style="font-size:13.5px;font-weight:600;color:var(--tx)">El envío ya está pagado</span></label></div>
+      <button class="btn pr w" style="margin-top:12px" onclick="guardarDatosAp('${a.id}')">💾 Guardar datos</button>`}
+  </div>`;
+  if(cerrado&&a.envioGuia)h+=`<div class="card"><div class="sec">Guía</div><div style="font-size:14px;font-weight:600">${esc(a.envioGuia)}</div><div style="font-size:12px;color:var(--tx3);margin-top:3px">${esc(a.envioPaq||'')} · enviado ${fdate(a.fechaEnvio||'')}</div></div>`;
+
+  // Abonos
+  if((a.abonos||[]).length)h+=`<div class="card"><div class="sec">Historial de abonos</div>${a.abonos.map(ab=>`<div class="irow"><span style="color:var(--tx3)">${fdate(ab.fecha)}</span><strong style="color:var(--green)">+${fmt(ab.monto)}</strong></div>`).join('')}</div>`;
+
+  // Acciones
+  if(e==='apartado'){
+    h+=`<div class="card"><div class="sec">Registrar abono</div><div class="fld"><label class="lbl">Fecha</label><input id="abn-f" type="date" value="${hoy()}"></div><div style="display:flex;gap:8px;margin-bottom:8px"><input id="abn-m" type="number" placeholder="Monto ($)" style="flex:1"><button class="btn pr" onclick="abonar('${a.id}')" style="white-space:nowrap">Abonar</button></div><div style="font-size:11.5px;color:var(--tx3);line-height:1.45">Cuando el abonado llegue al total, el apartado pasa solo a «Envíos pendientes» y se registra la venta.</div></div>`;
+    h+=`<button class="btn su w" onclick="liquidarAp('${a.id}')">✓ Marcar pagado y pasar a envíos</button>`;
+  }else if(e==='envio'||e==='rifa'){
+    h+=`<div class="card" style="border-color:var(--gbd)"><div class="sec">Marcar como enviado</div><div class="g2"><div class="fld" style="margin-bottom:0"><label class="lbl">Número de guía</label><input id="env-g" placeholder="Opcional"></div><div class="fld" style="margin-bottom:0"><label class="lbl">Fecha de envío</label><input id="env-f" type="date" value="${hoy()}"></div></div></div>`;
+    h+=`<button class="btn su w" onclick="marcarEnviado('${a.id}')">📦 Marcar como enviado</button>`;
+  }else{
+    h+=`<div class="liqok">✓ Enviado el ${fdate(a.fechaEnvio||a.fecha)}</div>`;
+  }
+  h+=`<button class="btn da w" onclick="delAp('${a.id}')">🗑 Borrar registro</button>`;
   document.getElementById('apd-body').innerHTML=h;
 }
-window.abonar=async function(id){const m=parseFloat(document.getElementById('abn-m').value)||0;if(!m||m<=0)return;DB.apartados=DB.apartados.map(a=>a.id!==id?a:{...a,abonos:[...a.abonos,{id:uid(),fecha:document.getElementById('abn-f').value,monto:m}],totalAbonado:a.totalAbonado+m});await save();renderApd(DB.apartados.find(a=>a.id===id))};
-window.liquidar=async function(id){const a=DB.apartados.find(x=>x.id===id);if(!a)return;DB.ventas.push({id:uid(),fecha:hoy(),clienteNombre:a.clienteNombre,items:a.items.map(i=>({catId:i.catId,nombre:i.nombre,cantidad:i.cantidad,precioUnitario:i.precio})),total:a.totalAcordado});DB.apartados=DB.apartados.map(x=>x.id===id?{...x,status:'liquidado'}:x);await save();renderApd(DB.apartados.find(x=>x.id===id))};
-window.delAp=async function(id){if(confirm('¿Borrar este apartado?')){DB.apartados=DB.apartados.filter(a=>a.id!==id);await save();go('pg-ap')}};
-function initNap(){document.getElementById('ap-cl').value='';document.getElementById('ap-f').value=hoy();document.getElementById('ap-ab').value='';document.getElementById('ap-items').innerHTML='';addApI()}
+
+window.guardarDatosAp=async function(id){
+  const a=DB.apartados.find(x=>x.id===id);if(!a)return;
+  const cli=envioLeer('apd-e');
+  const parche={cliente:cli,
+    envioCosto:parseFloat((document.getElementById('apd-ecosto')||{}).value)||0,
+    envioPaq:((document.getElementById('apd-epaq')||{}).value||'').trim(),
+    envioPagado:!!(document.getElementById('apd-epag')||{}).checked};
+  if(apOrigen(a)==='rifa'){
+    parche.rifaFecha=((document.getElementById('apd-rfecha')||{}).value||'');
+    parche.rifaCodigo=((document.getElementById('apd-rcod')||{}).value||'').trim();
+    parche.rifaIngreso=parseFloat((document.getElementById('apd-ring')||{}).value)||0;
+  }
+  if(cli.nombre)parche.clienteNombre=cli.nombre;
+  DB.apartados=DB.apartados.map(x=>x.id!==id?x:Object.assign({},x,parche));
+  await save();
+  const n=DB.apartados.find(x=>x.id===id);
+  document.getElementById('apd-n').textContent=n.clienteNombre||'(sin nombre)';
+  renderApd(n);toast('toast-apd');
+};
+
+window.abonar=async function(id){
+  const m=parseFloat(document.getElementById('abn-m').value)||0;if(!m||m<=0)return;
+  DB.apartados=DB.apartados.map(a=>a.id!==id?a:Object.assign({},a,{
+    etapa:apEtapa(a),
+    abonos:[...(a.abonos||[]),{id:uid(),fecha:document.getElementById('abn-f').value,monto:m}],
+    totalAbonado:(a.totalAbonado||0)+m}));
+  const a=DB.apartados.find(x=>x.id===id);
+  if(a.totalAbonado>=a.totalAcordado-0.01){await liquidarAp(id,true);return}
+  await save();renderApd(DB.apartados.find(x=>x.id===id));
+};
+
+// Apartado pagado por completo → envío pendiente + venta registrada
+window.liquidarAp=async function(id,auto){
+  const a=DB.apartados.find(x=>x.id===id);if(!a||apEtapa(a)!=='apartado')return;
+  const falta=a.totalAcordado-(a.totalAbonado||0);
+  if(!auto&&falta>0.01){
+    if(!confirm('Faltan '+fmt(falta)+' por abonar.\n\n¿Registrar ese monto como abono y pasarlo a «Envíos pendientes»?'))return;
+  }
+  const abonos=[...(a.abonos||[])];
+  if(falta>0.01)abonos.push({id:uid(),fecha:hoy(),monto:falta});
+  const ventaId=uid();
+  DB.ventas.push({id:ventaId,fecha:hoy(),clienteNombre:a.clienteNombre,
+    items:(a.items||[]).map(i=>({tipo:itemTipo(i),catId:i.catId,prodId:i.prodId,varIdx:i.varIdx,nombre:i.nombre,cantidad:i.cantidad,precioUnitario:i.precio,costoUnitario:i.costo||0})),
+    total:a.totalAcordado,origen:'apartado'});
+  DB.apartados=DB.apartados.map(x=>x.id!==id?x:Object.assign({},x,{etapa:'envio',origen:apOrigen(x),status:'pendiente',abonos,totalAbonado:a.totalAcordado,ventaId}));
+  await save();
+  apTabActual='envio';
+  renderApd(DB.apartados.find(x=>x.id===id));
+  alert('Pagado completo. Pasó a «Envíos pendientes» y se registró la venta de '+fmt(a.totalAcordado)+'.');
+};
+
+window.marcarEnviado=async function(id){
+  const a=DB.apartados.find(x=>x.id===id);if(!a)return;
+  const e=apEtapa(a);if(e!=='envio'&&e!=='rifa')return;
+  if(envioVacio(a.cliente)&&!confirm('Este registro no tiene datos de envío.\n\n¿Marcarlo como enviado de todos modos?'))return;
+  if(a.envioCosto>0&&!a.envioPagado&&!confirm('El envío de '+fmt(a.envioCosto)+' sigue marcado como NO pagado.\n\n¿Marcarlo como enviado de todos modos?'))return;
+  const guia=((document.getElementById('env-g')||{}).value||'').trim();
+  const fenv=((document.getElementById('env-f')||{}).value||hoy());
+  const parche={etapa:'enviado',status:'liquidado',origen:apOrigen(a),envioGuia:guia,fechaEnvio:fenv};
+
+  if(e==='rifa'){
+    const ing=Number(a.rifaIngreso)||0;
+    if(ing>0){
+      // El ingreso se reparte entre los artículos para que el historial de ventas cuadre
+      const arr=a.items||[],base=arr.reduce((s,i)=>s+i.precio*i.cantidad,0),pzs=arr.reduce((s,i)=>s+i.cantidad,0);
+      let resto=ing;
+      const vitems=arr.map((i,ix)=>{
+        let parte;
+        if(ix===arr.length-1)parte=resto;
+        else{parte=Math.round((base>0?ing*i.precio*i.cantidad/base:(pzs>0?ing*i.cantidad/pzs:0))*100)/100;resto=Math.round((resto-parte)*100)/100}
+        return{tipo:itemTipo(i),catId:i.catId,prodId:i.prodId,varIdx:i.varIdx,nombre:i.nombre,cantidad:i.cantidad,
+          precioUnitario:i.cantidad>0?Math.round(parte/i.cantidad*100)/100:0,costoUnitario:i.costo||0};
+      });
+      const ventaId=uid();
+      DB.ventas.push({id:ventaId,fecha:fenv,clienteNombre:a.clienteNombre,items:vitems,
+        total:ing,origen:'rifa',rifaCodigo:a.rifaCodigo||''});
+      parche.ventaId=ventaId;
+    }else{
+      // Sin ingreso: los peces salen como baja «Rifa». Los accesorios ya se descontaron al apartarlos.
+      const ids=[];
+      (a.items||[]).filter(i=>itemTipo(i)==='pez').forEach(i=>{
+        const cat=DB.catalogo.find(c=>c.id===i.catId),bid=uid();
+        (DB.bajas=DB.bajas||[]).push({id:bid,catId:i.catId,nombre:i.nombre||(cat?cat.nombre:''),talla:cat?cat.talla:'',
+          cantidad:i.cantidad,fecha:fenv,motivo:'Rifa',
+          notas:'Rifa'+(a.rifaCodigo?' '+a.rifaCodigo:'')+(a.clienteNombre?' · '+a.clienteNombre:'')});
+        ids.push(bid);
+      });
+      parche.bajaIds=ids;
+    }
+  }
+  DB.apartados=DB.apartados.map(x=>x.id!==id?x:Object.assign({},x,parche));
+  await save();
+  renderApd(DB.apartados.find(x=>x.id===id));
+  toast('toast-apd');
+};
+
+window.delAp=async function(id){
+  const a=DB.apartados.find(x=>x.id===id);if(!a)return;
+  const abierto=apAbierto(a);
+  let msg='¿Borrar este registro?';
+  if(a.ventaId)msg+='\n\nTambién se borrará la venta de '+fmt(a.totalAcordado)+' que generó.';
+  if((a.bajaIds||[]).length)msg+='\n\nTambién se cancelarán las bajas de rifa que generó.';
+  if(abierto&&(a.items||[]).some(i=>itemTipo(i)==='acc'))msg+='\n\nLos accesorios apartados regresan al stock.';
+  if(!confirm(msg))return;
+  let tocado=false;
+  if(abierto)tocado=accAplicar(a.items,+1);           // devolver lo apartado
+  if(a.ventaId)DB.ventas=DB.ventas.filter(v=>v.id!==a.ventaId);
+  if((a.bajaIds||[]).length)DB.bajas=(DB.bajas||[]).filter(b=>a.bajaIds.indexOf(b.id)<0);
+  // Si estaba cerrado, su salida de stock la cubría la venta/baja que acabamos de quitar:
+  // hay que devolver también los accesorios.
+  if(!abierto&&(a.ventaId||(a.bajaIds||[]).length))tocado=accAplicar(a.items,+1)||tocado;
+  DB.apartados=DB.apartados.filter(x=>x.id!==id);
+  await save();
+  if(tocado)await saveHyg();
+  go('pg-ap');
+};
+
+// ── ALTA ──
+window.setNapTipo=function(t){
+  napTipo=t;
+  ['apartado','envio','rifa'].forEach(x=>document.getElementById('napt-'+x).classList.toggle('on',x===t));
+  document.getElementById('nap-h1').textContent={apartado:'Nuevo apartado',envio:'Nuevo envío pendiente',rifa:'Nueva rifa'}[t];
+  document.getElementById('nap-save').textContent={apartado:'Crear apartado',envio:'Crear envío pendiente',rifa:'Registrar rifa'}[t];
+  document.getElementById('nap-ayuda').innerHTML=AP_AYUDA[t];
+  document.getElementById('nap-rifa-box').style.display=t==='rifa'?'block':'none';
+  document.getElementById('nap-abono-box').style.display=t==='apartado'?'block':'none';
+  document.getElementById('ap-tot').parentNode.style.display=t==='rifa'?'none':'flex';
+};
+function initNap(){
+  document.getElementById('ap-cl').value='';
+  document.getElementById('ap-f').value=hoy();
+  document.getElementById('ap-ab').value='';
+  document.getElementById('ap-rfecha').value=hoy();
+  document.getElementById('ap-rcod').value='';
+  document.getElementById('ap-ring').value='';
+  document.getElementById('ap-ecosto').value='';
+  document.getElementById('ap-epaq').value='';
+  document.getElementById('ap-epag').checked=false;
+  document.getElementById('nap-envio-campos').innerHTML=envioHTML('ap-e',null);
+  document.getElementById('ap-items').innerHTML='';
+  setNapTipo(napPend||'apartado');napPend='';
+  if(DB.catalogo.filter(c=>getStock(c.id)>0).length)addApI();else if(accDisponibles().length)addApA();
+  updApTot();
+}
 window.addApI=function(){
-  const disp=DB.catalogo.filter(c=>getStock(c.id)>0),idx=document.querySelectorAll('.api-b').length;
+  const disp=DB.catalogo.filter(c=>getStock(c.id)>0);
+  if(!disp.length){alert('No hay peces con stock disponible.');return}
+  const idx=document.querySelectorAll('.api-b').length;
   const opts=disp.map(c=>`<option value="${c.id}">${c.nombre} – ${c.talla} (${getStock(c.id)} disp.)</option>`).join('');
   const d=document.createElement('div');d.className='card api-b';
-  d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:12px;font-weight:600;color:var(--amber)">PEZ ${idx+1}</span><button onclick="this.closest('.api-b').remove();rnApI();updApTot()" style="border:none;background:none;color:var(--red);cursor:pointer;font-size:13px;min-height:36px;padding:4px">Quitar</button></div>
+  d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:12px;font-weight:600;color:var(--teal)">PEZ ${idx+1}</span><button onclick="this.closest('.api-b').remove();rnApI();updApTot()" style="border:none;background:none;color:var(--red);cursor:pointer;font-size:13px;min-height:36px;padding:4px">Quitar</button></div>
   <div class="fld"><label class="lbl">Pez</label><select class="api-c" onchange="apiAuto(this)"><option value="">Seleccionar...</option>${opts}</select></div>
-  <div class="g2"><div class="fld"><label class="lbl">Cantidad</label><input class="api-q" type="number" min="1" value="1"></div><div class="fld"><label class="lbl">Precio ($)</label><input class="api-p" type="number" placeholder="0"></div></div>`;
+  <div class="g2"><div class="fld" style="margin-bottom:0"><label class="lbl">Cantidad</label><input class="api-q" type="number" min="1" value="1"></div><div class="fld" style="margin-bottom:0"><label class="lbl">Precio ($)</label><input class="api-p" type="number" placeholder="0"></div></div>`;
   document.getElementById('ap-items').appendChild(d);
   d.querySelectorAll('.api-q,.api-p').forEach(i=>i.addEventListener('input',updApTot));
 };
-window.rnApI=function(){document.querySelectorAll('.api-b').forEach((b,i)=>b.querySelector('span').textContent=`PEZ ${i+1}`)};
-window.apiAuto=function(s){const cat=DB.catalogo.find(c=>c.id===s.value);if(cat)s.closest('.api-b').querySelector('.api-p').value=cat.precio;updApTot()};
-window.updApTot=function(){const t=Array.from(document.querySelectorAll('.api-b')).reduce((s,d)=>s+(parseFloat(d.querySelector('.api-p').value)||0)*(parseInt(d.querySelector('.api-q').value)||0),0);document.getElementById('ap-tot').textContent=fmt(t)};
-window.saveAp=async function(){
-  const cl=document.getElementById('ap-cl').value.trim();if(!cl)return;
-  const items=[];document.querySelectorAll('.api-b').forEach(d=>{const cid=d.querySelector('.api-c').value,q=parseInt(d.querySelector('.api-q').value)||0,p=parseFloat(d.querySelector('.api-p').value)||0;if(cid&&q>0){const cat=DB.catalogo.find(c=>c.id===cid);items.push({catId:cid,nombre:cat?cat.nombre:'',cantidad:q,precio:p})}});
-  if(!items.length)return;
-  const tot=items.reduce((s,i)=>s+i.precio*i.cantidad,0),ab=parseFloat(document.getElementById('ap-ab').value)||0;
-  DB.apartados.push({id:uid(),fecha:document.getElementById('ap-f').value,clienteNombre:cl,items,totalAcordado:tot,abonos:ab>0?[{id:uid(),fecha:document.getElementById('ap-f').value,monto:ab}]:[],totalAbonado:ab,status:'pendiente'});
-  await save();go('pg-ap');
+window.addApA=function(){
+  const disp=accDisponibles();
+  if(!disp.length){alert('No hay accesorios con stock.');return}
+  const idx=document.querySelectorAll('.apa-b').length;
+  const opts=disp.map(a=>`<option value="${a.pid}|${a.vi}">${a.etiqueta}</option>`).join('');
+  const d=document.createElement('div');d.className='card apa-b';
+  d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:12px;font-weight:600;color:var(--amber)">ACCESORIO ${idx+1}</span><button onclick="this.closest('.apa-b').remove();rnApA();updApTot()" style="border:none;background:none;color:var(--red);cursor:pointer;font-size:13px;min-height:36px;padding:4px">Quitar</button></div>
+  <div class="fld"><label class="lbl">Producto</label><select class="apa-c" onchange="apaAuto(this)"><option value="">Seleccionar...</option>${opts}</select></div>
+  <div class="g2"><div class="fld" style="margin-bottom:0"><label class="lbl">Cantidad</label><input class="apa-q" type="number" min="1" value="1"></div><div class="fld" style="margin-bottom:0"><label class="lbl">Precio ($)</label><input class="apa-p" type="number" placeholder="0"></div></div>`;
+  document.getElementById('ap-items').appendChild(d);
+  d.querySelectorAll('.apa-q,.apa-p').forEach(i=>i.addEventListener('input',updApTot));
 };
-// EDITAR PECES APARTADO
+window.rnApI=function(){document.querySelectorAll('.api-b').forEach((b,i)=>b.querySelector('span').textContent=`PEZ ${i+1}`)};
+window.rnApA=function(){document.querySelectorAll('.apa-b').forEach((b,i)=>b.querySelector('span').textContent=`ACCESORIO ${i+1}`)};
+window.apiAuto=function(s){const cat=DB.catalogo.find(c=>c.id===s.value);if(cat)s.closest('.api-b').querySelector('.api-p').value=cat.precio;updApTot()};
+window.apaAuto=function(s){const a=accEn(accDisponibles(),s.value);if(a)s.closest('.apa-b').querySelector('.apa-p').value=a.precio;updApTot()};
+window.updApTot=function(){
+  let t=0;
+  document.querySelectorAll('.api-b').forEach(d=>{t+=(parseFloat(d.querySelector('.api-p').value)||0)*(parseInt(d.querySelector('.api-q').value)||0)});
+  document.querySelectorAll('.apa-b').forEach(d=>{t+=(parseFloat(d.querySelector('.apa-p').value)||0)*(parseInt(d.querySelector('.apa-q').value)||0)});
+  document.getElementById('ap-tot').textContent=fmt(t);
+};
+// Lee las líneas de artículos de una página. Devuelve {items,error}
+function leerItems(selPez,cPez,qPez,pPez,selAcc,cAcc,qAcc,pAcc,lista){
+  const items=[];let error='';
+  document.querySelectorAll(selPez).forEach(d=>{
+    const cid=d.querySelector(cPez).value,q=parseInt(d.querySelector(qPez).value)||0,p=parseFloat(d.querySelector(pPez).value)||0;
+    if(!cid||q<=0)return;
+    const cat=DB.catalogo.find(c=>c.id===cid);
+    items.push({tipo:'pez',catId:cid,nombre:cat?cat.nombre+(cat.talla?' – '+cat.talla:''):'',cantidad:q,precio:p,costo:cat?(cat.costo||0):0});
+  });
+  document.querySelectorAll(selAcc).forEach(d=>{
+    const val=d.querySelector(cAcc).value,q=parseInt(d.querySelector(qAcc).value)||0,p=parseFloat(d.querySelector(pAcc).value)||0;
+    if(!val||q<=0)return;
+    const a=accEn(lista,val);
+    if(!a){error='Un accesorio ya no está disponible. Recarga la página.';return}
+    if(q>a.stock){error='No hay suficiente stock de "'+a.nombre+'": solo quedan '+a.stock+'.';return}
+    items.push({tipo:'acc',prodId:a.pid,varIdx:a.vi,nombre:a.nombre,cantidad:q,precio:p,costo:a.costo||0});
+  });
+  return{items,error};
+}
+window.saveAp=async function(){
+  const cli=envioLeer('ap-e');
+  const cl=document.getElementById('ap-cl').value.trim()||cli.nombre;
+  if(!cl){alert('Escribe el nombre del cliente.');return}
+  const {items,error}=leerItems('.api-b','.api-c','.api-q','.api-p','.apa-b','.apa-c','.apa-q','.apa-p',accDisponibles());
+  if(error){alert(error);return}
+  if(!items.length){alert('Agrega al menos un pez o accesorio.');return}
+  // Validar stock de peces
+  const porPez={};items.filter(i=>i.tipo==='pez').forEach(i=>{porPez[i.catId]=(porPez[i.catId]||0)+i.cantidad});
+  for(const cid in porPez){
+    const st=getStock(cid);
+    if(porPez[cid]>st){const c=DB.catalogo.find(x=>x.id===cid);alert('Solo hay '+st+' de "'+(c?c.nombre:'')+'" disponibles.');return}
+  }
+  const tot=items.reduce((s,i)=>s+i.precio*i.cantidad,0);
+  const ab=napTipo==='apartado'?(parseFloat(document.getElementById('ap-ab').value)||0):0;
+  const f=document.getElementById('ap-f').value||hoy();
+  const reg={id:uid(),fecha:f,clienteNombre:cl,origen:napTipo,etapa:napTipo,status:'pendiente',
+    items,totalAcordado:tot,
+    abonos:ab>0?[{id:uid(),fecha:f,monto:ab}]:[],totalAbonado:ab,
+    cliente:cli,
+    envioCosto:parseFloat(document.getElementById('ap-ecosto').value)||0,
+    envioPaq:document.getElementById('ap-epaq').value.trim(),
+    envioPagado:document.getElementById('ap-epag').checked};
+  if(napTipo==='rifa'){
+    reg.rifaFecha=document.getElementById('ap-rfecha').value||'';
+    reg.rifaCodigo=document.getElementById('ap-rcod').value.trim();
+    reg.rifaIngreso=parseFloat(document.getElementById('ap-ring').value)||0;
+    reg.totalAcordado=0;reg.totalAbonado=0;reg.abonos=[];
+  }
+  if(napTipo==='envio'){
+    // Ya está pagado: la venta se registra de una vez
+    reg.totalAbonado=tot;reg.abonos=[{id:uid(),fecha:f,monto:tot}];
+    const ventaId=uid();
+    DB.ventas.push({id:ventaId,fecha:f,clienteNombre:cl,
+      items:items.map(i=>({tipo:i.tipo,catId:i.catId,prodId:i.prodId,varIdx:i.varIdx,nombre:i.nombre,cantidad:i.cantidad,precioUnitario:i.precio,costoUnitario:i.costo||0})),
+      total:tot,origen:'envio'});
+    reg.ventaId=ventaId;
+  }
+  DB.apartados.push(reg);
+  const tocado=accAplicar(items,-1);     // apartar accesorios
+  await save();
+  if(tocado)await saveHyg();
+  apTabActual=napTipo;
+  apTab(napTipo);go('pg-ap');
+};
+
+// ── EDITAR ARTÍCULOS ──
 window.openApe=function(id){
   editApId=id;document.getElementById('ape-back').onclick=()=>openAp(id);
-  const a=DB.apartados.find(x=>x.id===id);document.getElementById('ape-items').innerHTML='';
-  a.items.forEach(it=>addApeI(it));updApeTot();go('pg-ape');
+  const a=DB.apartados.find(x=>x.id===id);if(!a)return;
+  document.getElementById('ape-items').innerHTML='';
+  (a.items||[]).forEach(it=>{itemTipo(it)==='acc'?addApeA(it):addApeI(it)});
+  updApeTot();go('pg-ape');
 };
-window.addApeI=function(pre=null){
-  const disp=DB.catalogo.filter(c=>getStock(c.id)>0),idx=document.querySelectorAll('.ape-b').length;
+function apeLista(){return accDisponiblesPara(DB.apartados.find(x=>x.id===editApId))}
+window.addApeI=function(pre){
+  pre=pre&&pre.catId?pre:null;
+  const disp=DB.catalogo.filter(c=>getStock(c.id)>0||(pre&&c.id===pre.catId));
+  const idx=document.querySelectorAll('.ape-b').length;
   const opts=disp.map(c=>`<option value="${c.id}" ${pre&&pre.catId===c.id?'selected':''}>${c.nombre} – ${c.talla} (${getStock(c.id)} disp.)</option>`).join('');
   const d=document.createElement('div');d.className='card ape-b';
-  d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:12px;font-weight:600;color:var(--amber)">PEZ ${idx+1}</span><button onclick="this.closest('.ape-b').remove();rnApeI();updApeTot()" style="border:none;background:none;color:var(--red);cursor:pointer;font-size:13px;min-height:36px;padding:4px">Quitar</button></div>
+  d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:12px;font-weight:600;color:var(--teal)">PEZ ${idx+1}</span><button onclick="this.closest('.ape-b').remove();rnApeI();updApeTot()" style="border:none;background:none;color:var(--red);cursor:pointer;font-size:13px;min-height:36px;padding:4px">Quitar</button></div>
   <div class="fld"><label class="lbl">Pez</label><select class="apei-c" onchange="apeiAuto(this)"><option value="">Seleccionar...</option>${opts}</select></div>
-  <div class="g2"><div class="fld"><label class="lbl">Cantidad</label><input class="apei-q" type="number" min="1" value="${pre?pre.cantidad:1}"></div><div class="fld"><label class="lbl">Precio ($)</label><input class="apei-p" type="number" placeholder="0" value="${pre?pre.precio:''}"></div></div>`;
+  <div class="g2"><div class="fld" style="margin-bottom:0"><label class="lbl">Cantidad</label><input class="apei-q" type="number" min="1" value="${pre?pre.cantidad:1}"></div><div class="fld" style="margin-bottom:0"><label class="lbl">Precio ($)</label><input class="apei-p" type="number" placeholder="0" value="${pre?pre.precio:''}"></div></div>`;
   document.getElementById('ape-items').appendChild(d);
   d.querySelectorAll('.apei-q,.apei-p').forEach(i=>i.addEventListener('input',updApeTot));
 };
+window.addApeA=function(pre){
+  pre=pre&&pre.prodId!==undefined?pre:null;
+  const disp=apeLista();
+  if(!disp.length&&!pre){alert('No hay accesorios con stock.');return}
+  const idx=document.querySelectorAll('.apea-b').length;
+  const sel=pre?pre.prodId+'|'+pre.varIdx:'';
+  const opts=disp.map(a=>`<option value="${a.pid}|${a.vi}" ${sel===a.pid+'|'+a.vi?'selected':''}>${a.etiqueta}</option>`).join('');
+  const d=document.createElement('div');d.className='card apea-b';
+  d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><span style="font-size:12px;font-weight:600;color:var(--amber)">ACCESORIO ${idx+1}</span><button onclick="this.closest('.apea-b').remove();rnApeA();updApeTot()" style="border:none;background:none;color:var(--red);cursor:pointer;font-size:13px;min-height:36px;padding:4px">Quitar</button></div>
+  <div class="fld"><label class="lbl">Producto</label><select class="apeai-c" onchange="apeaAuto(this)"><option value="">Seleccionar...</option>${opts}</select></div>
+  <div class="g2"><div class="fld" style="margin-bottom:0"><label class="lbl">Cantidad</label><input class="apeai-q" type="number" min="1" value="${pre?pre.cantidad:1}"></div><div class="fld" style="margin-bottom:0"><label class="lbl">Precio ($)</label><input class="apeai-p" type="number" placeholder="0" value="${pre?pre.precio:''}"></div></div>`;
+  document.getElementById('ape-items').appendChild(d);
+  d.querySelectorAll('.apeai-q,.apeai-p').forEach(i=>i.addEventListener('input',updApeTot));
+};
 window.rnApeI=function(){document.querySelectorAll('.ape-b').forEach((b,i)=>b.querySelector('span').textContent=`PEZ ${i+1}`)};
+window.rnApeA=function(){document.querySelectorAll('.apea-b').forEach((b,i)=>b.querySelector('span').textContent=`ACCESORIO ${i+1}`)};
 window.apeiAuto=function(s){const cat=DB.catalogo.find(c=>c.id===s.value);if(cat)s.closest('.ape-b').querySelector('.apei-p').value=cat.precio;updApeTot()};
+window.apeaAuto=function(s){const a=accEn(apeLista(),s.value);if(a)s.closest('.apea-b').querySelector('.apeai-p').value=a.precio;updApeTot()};
 window.updApeTot=function(){
-  const t=Array.from(document.querySelectorAll('.ape-b')).reduce((s,d)=>s+(parseFloat(d.querySelector('.apei-p').value)||0)*(parseInt(d.querySelector('.apei-q').value)||0),0);
+  let t=0;
+  document.querySelectorAll('.ape-b').forEach(d=>{t+=(parseFloat(d.querySelector('.apei-p').value)||0)*(parseInt(d.querySelector('.apei-q').value)||0)});
+  document.querySelectorAll('.apea-b').forEach(d=>{t+=(parseFloat(d.querySelector('.apeai-p').value)||0)*(parseInt(d.querySelector('.apeai-q').value)||0)});
   document.getElementById('ape-tot').textContent=fmt(t);
   const a=DB.apartados.find(x=>x.id===editApId);
-  if(a){const diff=t-a.totalAcordado,el=document.getElementById('ape-diff');if(diff>0){el.textContent='+'+fmt(diff)+' más que antes';el.style.color='var(--green)'}else if(diff<0){el.textContent=fmt(diff)+' menos';el.style.color='var(--amber)'}else{el.textContent='Sin cambio en total';el.style.color='var(--tx3)'}}
+  if(a){const diff=t-a.totalAcordado,el=document.getElementById('ape-diff');
+    if(diff>0){el.textContent='+'+fmt(diff)+' más que antes';el.style.color='var(--green)'}
+    else if(diff<0){el.textContent=fmt(diff)+' menos';el.style.color='var(--amber)'}
+    else{el.textContent='Sin cambio en total';el.style.color='var(--tx3)'}}
 };
 window.saveApe=async function(){
   if(!editApId)return;
-  const items=[];document.querySelectorAll('.ape-b').forEach(d=>{const cid=d.querySelector('.apei-c').value,q=parseInt(d.querySelector('.apei-q').value)||0,p=parseFloat(d.querySelector('.apei-p').value)||0;if(cid&&q>0){const cat=DB.catalogo.find(c=>c.id===cid);items.push({catId:cid,nombre:cat?cat.nombre:'',cantidad:q,precio:p})}});
-  if(!items.length)return;
+  const a=DB.apartados.find(x=>x.id===editApId);if(!a)return;
+  const {items,error}=leerItems('.ape-b','.apei-c','.apei-q','.apei-p','.apea-b','.apeai-c','.apeai-q','.apeai-p',apeLista());
+  if(error){alert(error);return}
+  if(!items.length){alert('Deja al menos un pez o accesorio.');return}
   const tot=items.reduce((s,i)=>s+i.precio*i.cantidad,0);
-  DB.apartados=DB.apartados.map(a=>a.id!==editApId?a:{...a,items,totalAcordado:tot});
-  await save();toast('toast-ape');setTimeout(()=>openAp(editApId),1500);
+  // Reacomodar el stock de accesorios: devolver lo viejo, apartar lo nuevo
+  let tocado=accAplicar(a.items,+1);
+  tocado=accAplicar(items,-1)||tocado;
+  const parche={items,etapa:apEtapa(a),origen:apOrigen(a)};
+  if(apOrigen(a)!=='rifa')parche.totalAcordado=tot;
+  DB.apartados=DB.apartados.map(x=>x.id!==editApId?x:Object.assign({},x,parche));
+  await save();
+  if(tocado)await saveHyg();
+  toast('toast-ape');setTimeout(()=>openAp(editApId),1200);
 };
 
 // ── GASTOS ─────────────────────────────────────────────────
