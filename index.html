@@ -893,7 +893,23 @@ let ACCDB={},HYGDB={productos:[],whatsapp:'523310934314'};
 let BLOGDB={posts:[]};
 let editCatId=null,editApId=null,editAccId=null,imgCatId=null,editHygId=null,editHygVarsId=null,imgHygId=null,editImpId=null;
 
-function hoy(){return new Date().toISOString().split('T')[0]}
+// La fecha del negocio, en hora de México. Con toISOString() se usaba la hora
+// UTC, así que todo lo capturado después de las 6 PM quedaba con la fecha
+// del día siguiente.
+// El formateador se crea en la primera llamada, no al cargar: hay constantes
+// de más arriba que ya usan hoy().
+var FMT_HOY;
+function hoy(){
+  try{
+    if(!FMT_HOY)FMT_HOY=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'});
+    const p={};
+    FMT_HOY.formatToParts(new Date()).forEach(x=>{p[x.type]=x.value});
+    if(p.year&&p.month&&p.day)return p.year+'-'+p.month+'-'+p.day;
+  }catch(e){/* navegador sin zonas horarias: se usa la hora del aparato */}
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function mesActual(){return hoy().slice(0,7)}
 function fmt(n){return '$'+Number(n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function fdate(f){if(!f)return'';return new Date(f+'T12:00:00').toLocaleDateString('es-MX',{day:'2-digit',month:'short',year:'numeric'})}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
@@ -1073,7 +1089,7 @@ window.downloadBackup=function(){
 
 // ── ARCHIVAR AÑOS ANTERIORES ──
 window.archiveOldYears=async function(){
-  const y=new Date().getFullYear(),corte=y+'-01-01';
+  const y=Number(hoy().slice(0,4)),corte=y+'-01-01';
   const oldV=DB.ventas.filter(v=>v.fecha<corte);
   const oldI=DB.importaciones.filter(i=>i.fecha<corte);
   const oldG=DB.gastos.filter(g=>g.fecha<corte);
@@ -1256,7 +1272,7 @@ function costoItem(it){
   return c?(c.costo||0):0;
 }
 function renderDash(){
-  document.getElementById('d-fecha').textContent=new Date().toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('d-fecha').textContent=new Date(hoy()+'T12:00:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
   const dp=document.getElementById('d-periodo');
   if(dp){
     const nCortes=(DB.cortes||[]).length;
@@ -1268,7 +1284,7 @@ function renderDash(){
   const cVend=DB.ventas.reduce((s,v)=>s+v.items.reduce((ss,it)=>{return ss+costoItem(it)*it.cantidad},0),0);
   const gOp=DB.gastos.reduce((s,g)=>s+g.monto,0);
   const gan=vendido-cVend-gOp;
-  const mes=new Date().toISOString().slice(0,7);
+  const mes=mesActual();
   const vMes=DB.ventas.filter(v=>v.fecha.startsWith(mes)).reduce((s,v)=>s+v.total,0);
   const gMes=DB.gastos.filter(g=>g.fecha.startsWith(mes)).reduce((s,g)=>s+g.monto,0)+DB.importaciones.filter(i=>i.fecha.startsWith(mes)).reduce((s,i)=>s+i.items.reduce((ss,it)=>ss+it.cantidad*it.costo,0),0);
   const st=DB.catalogo.reduce((s,c)=>s+getStock(c.id),0);
@@ -1342,7 +1358,9 @@ function renderDash(){
   } else lw.style.display='none';
   // Gráfica de ventas últimos 6 meses
   const months=[];
-  for(let k=5;k>=0;k--){const d2=new Date();d2.setDate(1);d2.setMonth(d2.getMonth()-k);months.push(d2.toISOString().slice(0,7));}
+  // Se cuentan desde el mes de hoy en hora de México, sin pasar por UTC
+  const aHoy=Number(hoy().slice(0,4)),mHoy=Number(hoy().slice(5,7));
+  for(let k=5;k>=0;k--){let m=mHoy-k,a=aHoy;while(m<1){m+=12;a--}months.push(a+'-'+String(m).padStart(2,'0'));}
   const vals=months.map(m=>DB.ventas.filter(v=>v.fecha.startsWith(m)).reduce((s,v)=>s+v.total,0));
   const mx=Math.max(...vals,1);
   const MN=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -3266,7 +3284,7 @@ window.saveApe=async function(){
 // ── GASTOS ─────────────────────────────────────────────────
 function renderGastos(){
   document.getElementById('gs-f').value=hoy();
-  const mes=new Date().toISOString().slice(0,7);
+  const mes=mesActual();
   document.getElementById('g-mes').textContent=fmt(DB.gastos.filter(g=>g.fecha.startsWith(mes)).reduce((s,g)=>s+g.monto,0));
   document.getElementById('g-tot').textContent=fmt(DB.gastos.reduce((s,g)=>s+g.monto,0));
   const el=document.getElementById('g-list');
