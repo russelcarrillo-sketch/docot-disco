@@ -832,7 +832,7 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import {getFirestore,doc,setDoc,getDoc,deleteDoc,updateDoc,collection,getDocs} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import {getFirestore,doc,setDoc,getDoc,deleteDoc,updateDoc,collection,getDocs,onSnapshot,runTransaction} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 import {getStorage,ref,uploadBytes,getDownloadURL} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
@@ -909,20 +909,73 @@ function getStock(cid){
   return Math.max(0,n);
 }
 
+// ── CONTROL DE VERSIÓN: que una sesión vieja no pise lo que otra ya guardó ──
+// Cada documento lleva un contador _rev. Solo se guarda si nadie más escribió
+// desde que lo leímos; si alguien escribió, se fusiona en vez de sobrescribir.
+const REV={};
+const LISTAS_DB=['catalogo','importaciones','ventas','apartados','gastos','bajas','cortes'];
+let BASEIDS={};
+// Anota qué registros había cuando nos sincronizamos, para distinguir
+// "esto lo borramos nosotros" de "esto lo acaba de crear otro dispositivo".
+function marcarBase(){
+  BASEIDS={};
+  LISTAS_DB.forEach(k=>{BASEIDS[k]=new Set((Array.isArray(DB[k])?DB[k]:[]).map(x=>x&&x.id).filter(Boolean))});
+}
+function tomarRev(ref,d){REV[ref.path]=d._rev||0;delete d._rev;return d}
+// Agrega lo que otro dispositivo creó y nosotros no teníamos. No revive lo
+// que nosotros borramos a propósito (por eso se compara contra BASEIDS).
+function fusionarDB(remoto){
+  let n=0;
+  LISTAS_DB.forEach(k=>{
+    const mios=Array.isArray(DB[k])?DB[k]:[];
+    const otros=Array.isArray(remoto[k])?remoto[k]:[];
+    if(!otros.length)return;
+    const aqui=new Set(mios.map(x=>x&&x.id).filter(Boolean));
+    const base=BASEIDS[k]||new Set();
+    const nuevos=otros.filter(x=>x&&x.id&&!aqui.has(x.id)&&!base.has(x.id));
+    if(nuevos.length){DB[k]=mios.concat(nuevos);n+=nuevos.length}
+  });
+  return n;
+}
+function fusionarMapa(local,remoto){
+  Object.keys(remoto||{}).forEach(k=>{if(k!=='_rev'&&local[k]===undefined)local[k]=remoto[k]});
+}
+// Escribe comprobando la revisión. Si otro dispositivo se adelantó, trae lo
+// que falte y reintenta, en vez de sobrescribirlo todo a ciegas.
+async function guardarDoc(ref,obtener,esDB){
+  for(let intento=0;;intento++){
+    let rev=0;
+    const choque=await runTransaction(db,async tx=>{
+      const snap=await tx.get(ref);
+      const suya=snap.exists()?(snap.data()._rev||0):0;
+      if(snap.exists()&&suya!==(REV[ref.path]||0))return snap.data();
+      rev=suya+1;
+      tx.set(ref,Object.assign({},obtener(),{_rev:rev}));
+      return null;
+    });
+    if(!choque){REV[ref.path]=rev;if(esDB)marcarBase();return}
+    if(intento>=2)throw new Error('otro dispositivo está guardando al mismo tiempo; vuelve a intentar');
+    REV[ref.path]=choque._rev||0;
+    if(esDB)fusionarDB(choque);else fusionarMapa(obtener(),choque);
+  }
+}
+
 async function load(){
   sync(true);
   try{
     const[ds,is,as,hs,bs]=await Promise.all([getDoc(DDOC),getDoc(IDOC),getDoc(ADOC),getDoc(HDOC),getDoc(BDOC)]);
-    if(ds.exists()){DB=ds.data();if(!DB.bajas)DB.bajas=[];if(!DB.cortes)DB.cortes=[]}
+    if(ds.exists()){DB=tomarRev(DDOC,ds.data());if(!DB.bajas)DB.bajas=[];if(!DB.cortes)DB.cortes=[]}
     else{DB={catalogo:CAT_INIT,importaciones:[IMP_INIT],ventas:[],apartados:[],gastos:[],bajas:[]};await save()}
-    if(is.exists()){IMGS=is.data();Object.keys(IMGS).forEach(k=>{if(typeof IMGS[k]==='string')IMGS[k]=[IMGS[k]];});}
-    if(as.exists())ACCDB=as.data();
-    if(hs.exists())HYGDB=hs.data();
-    if(bs.exists()){BLOGDB=bs.data();if(!BLOGDB.posts)BLOGDB.posts=[];}
+    marcarBase();
+    if(is.exists()){IMGS=tomarRev(IDOC,is.data());Object.keys(IMGS).forEach(k=>{if(typeof IMGS[k]==='string')IMGS[k]=[IMGS[k]];});}
+    if(as.exists())ACCDB=tomarRev(ADOC,as.data());
+    if(hs.exists())HYGDB=tomarRev(HDOC,hs.data());
+    if(bs.exists()){BLOGDB=tomarRev(BDOC,bs.data());if(!BLOGDB.posts)BLOGDB.posts=[];}
   }catch(e){console.error(e)}
   sync(false);
   renderDash();
   document.getElementById('nv-f').value=hoy();
+  escucharCambios();
   dailyBackup();
 }
 // Indicador de conexión
@@ -944,17 +997,59 @@ function showSaveErr(fn,e){
 }
 function hideSaveErr(){lastFailedSave=null;document.getElementById('err-bar').style.display='none';}
 window.retrySave=function(){const f=lastFailedSave;hideSaveErr();if(f)f();};
-async function trySave(docRef,data,fn){
+async function trySave(docRef,obtener,fn,esDB){
   sync(true);
-  try{await setDoc(docRef,data);hideSaveErr();}
+  try{await guardarDoc(docRef,obtener,esDB);hideSaveErr();}
   catch(e){console.error(e);showSaveErr(fn,e);}
   sync(false);
 }
-async function save(){await trySave(DDOC,DB,save)}
-async function saveImgs(){await trySave(IDOC,IMGS,saveImgs)}
-async function saveAcc(){await trySave(ADOC,ACCDB,saveAcc)}
-async function saveHyg(){await trySave(HDOC,HYGDB,saveHyg)}
-async function saveBlog(){await trySave(BDOC,BLOGDB,saveBlog)}
+async function save(){await trySave(DDOC,()=>DB,save,true)}
+async function saveImgs(){await trySave(IDOC,()=>IMGS,saveImgs)}
+async function saveAcc(){await trySave(ADOC,()=>ACCDB,saveAcc)}
+async function saveHyg(){await trySave(HDOC,()=>HYGDB,saveHyg)}
+async function saveBlog(){await trySave(BDOC,()=>BLOGDB,saveBlog)}
+
+// ── SINCRONIZACIÓN EN VIVO ENTRE DISPOSITIVOS ──
+// Sin esto, una pestaña abierta desde ayer guarda su copia vieja encima de
+// todo lo que se capturó hoy en otro teléfono.
+let apdAbierto=null,refrescoPendiente=false,escuchando=false;
+function escribiendo(){
+  const a=document.activeElement;
+  return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+}
+function refrescarVista(){
+  if(escribiendo()){refrescoPendiente=true;return}   // no borrar lo que están tecleando
+  refrescoPendiente=false;
+  const act=document.querySelector('.page.active'),id=act?act.id:'';
+  renderDash();
+  if(id==='pg-inv')renderInv();
+  else if(id==='pg-ap')renderAp();
+  else if(id==='pg-apd'){const a=DB.apartados.find(x=>x.id===apdAbierto);if(a)renderApd(a);else go('pg-ap')}
+  else if(id==='pg-gastos')renderGastos();
+  else if(id==='pg-cortes')renderCortes();
+  else if(id==='pg-hv')renderHV();
+  else if(id==='pg-himp')renderHistImp();
+}
+document.addEventListener('focusout',()=>{if(refrescoPendiente)setTimeout(refrescarVista,200)});
+function escuchaDoc(ref,aplicar){
+  onSnapshot(ref,snap=>{
+    if(!snap.exists()||snap.metadata.hasPendingWrites)return;   // nuestra propia escritura
+    const d=snap.data(),r=d._rev||0;
+    if(r===(REV[ref.path]||0))return;                           // ya lo teníamos
+    tomarRev(ref,d);
+    aplicar(d);
+    refrescarVista();
+  },e=>console.error('sync '+ref.path,e));
+}
+function escucharCambios(){
+  if(escuchando)return;
+  escuchando=true;
+  escuchaDoc(DDOC,d=>{DB=d;if(!DB.bajas)DB.bajas=[];if(!DB.cortes)DB.cortes=[];marcarBase()});
+  escuchaDoc(IDOC,d=>{IMGS=d;Object.keys(IMGS).forEach(k=>{if(typeof IMGS[k]==='string')IMGS[k]=[IMGS[k]]})});
+  escuchaDoc(ADOC,d=>{ACCDB=d});
+  escuchaDoc(HDOC,d=>{HYGDB=d});
+  escuchaDoc(BDOC,d=>{BLOGDB=d;if(!BLOGDB.posts)BLOGDB.posts=[]});
+}
 
 // ── RESPALDO AUTOMÁTICO DIARIO (1 escritura al día) ──
 async function dailyBackup(){
@@ -1008,7 +1103,7 @@ window.archiveOldYears=async function(){
     DB.bajas=(DB.bajas||[]).filter(b=>(b.fecha||'')>=corte);
     DB.apartados=DB.apartados.filter(a=>apAbierto(a)||(a.fecha||'')>=corte);
     if(saldoItems.length)DB.importaciones.unshift({id:uid(),fecha:corte,notas:'Saldo inicial '+y+' (archivado automático)',items:saldoItems});
-    await setDoc(DDOC,DB);
+    await guardarDoc(DDOC,()=>DB,true);
     sync(false);
     alert('✓ Archivado completo. '+total+' movimientos guardados en "archivo_'+(y-1)+'".');
     renderDash();
@@ -2387,11 +2482,11 @@ window.hacerCorte=async function(){
     // 4. Quitar del catálogo las variedades sin remanente ni apartado pendiente
     DB.catalogo=DB.catalogo.filter(c=>keep.has(c.id));
     DB.periodoInicio=hoy();
-    await setDoc(DDOC,DB);
+    await guardarDoc(DDOC,()=>DB,true);
     // 5. Limpiar fotos de variedades eliminadas
     let imgCh=false;
     removed.forEach(cid=>{if(IMGS[cid]){delete IMGS[cid];imgCh=true;}});
-    if(imgCh)await setDoc(IDOC,IMGS);
+    if(imgCh)await guardarDoc(IDOC,()=>IMGS);
     sync(false);
     alert('✓ Corte #'+num+' guardado.\nDesde hoy empieza el periodo de la nueva importación.');
     renderDash();
@@ -2480,11 +2575,11 @@ window.deshacerCorte=async function(id){
       const ir=JSON.parse(dd.imgsRemovidas);
       let ch=false;
       Object.keys(ir).forEach(k=>{if(!IMGS[k]){IMGS[k]=ir[k];ch=true;}});
-      if(ch)await setDoc(IDOC,IMGS);
+      if(ch)await guardarDoc(IDOC,()=>IMGS);
     }
     DB.periodoInicio=c.fechaInicio;
     DB.cortes=cs.slice(0,-1);
-    await setDoc(DDOC,DB);
+    await guardarDoc(DDOC,()=>DB,true);
     await deleteDoc(doc(db,'negocio',id));
     sync(false);
     alert('✓ Corte #'+c.numero+' deshecho. Todo volvió a como estaba.\nCorrige lo necesario y vuelve a hacer el corte.');
@@ -2788,6 +2883,7 @@ function apCard(a,t){
 // ── DETALLE ──
 window.openAp=function(id){
   const a=DB.apartados.find(x=>x.id===id);if(!a)return;
+  apdAbierto=id;
   renderApd(a);go('pg-apd');
 };
 function apdTitulo(a){
